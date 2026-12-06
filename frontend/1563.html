@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>1563 Admin Console | KrishiMitra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin1563-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .admin1563-grid .full {
+      grid-column: 1 / -1;
+    }
+    .admin1563-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--deep);
+    }
+    .admin1563-field input,
+    .admin1563-field select,
+    .admin1563-field textarea {
+      width: 100%;
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid #d4e2cc;
+      border-radius: 10px;
+      background: #fbfdf9;
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .admin1563-field textarea {
+      min-height: 74px;
+      resize: vertical;
+    }
+    .admin1563-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e7efe1;
+    }
+    .admin1563-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .admin1563-subtab {
+      border: 1px solid #cfe0c4;
+      background: #f3f8ec;
+      color: var(--deep);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .admin1563-subtab.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .admin1563-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #e9f5e0;
+      border: 1px solid #c5dfb4;
+      color: #164b2d;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .admin1563-mandi-row {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr 0.8fr 0.8fr 1.3fr 0.7fr;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf2e8;
+    }
+    .admin1563-mandi-row input,
+    .admin1563-mandi-row select {
+      width: 100%;
+      margin: 0;
+      padding: 8px 10px;
+    }
+    .admin1563-section {
+      display: none;
+    }
+    .admin1563-section.active {
+      display: block;
+      animation: tabPanelSlide 0.25s var(--ease-out);
+    }
+    @media (max-width: 900px) {
+      .admin1563-grid {
+        grid-template-columns: 1fr;
+      }
+      .admin1563-mandi-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    #managedForm .admin1563-grid { margin-block: 1rem; }
+    #managedFields fieldset { grid-column: 1 / -1; padding: 1rem; max-height: 30rem; overflow-y: auto; }
+    #managedFields fieldset > div { display: grid; grid-template-columns: minmax(7rem, 1fr) 2fr; gap: .6rem; align-items: center; margin-block: .4rem; }
+    #managedFields fieldset input[type=text] { min-width: 0; }
+    #managedFields textarea { resize: vertical; }
+  </style>
+</head>
+<body class="admin-body">
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <div class="admin-layout">
+    <aside class="sidebar">
+      <h2>🌱 KrishiMitra</h2>
+      <p class="small" style="color:#b7cbb9;margin-top:4px;">ADMIN PANEL • 1563</p>
+      <a class="active" href="#overview" data-admin-tab="overview">▦ Overview &amp; Sync</a>
+      <a href="#district-records" data-admin-tab="managed" data-managed-kind="district">District-wise Information</a>
+      <a href="#crop-records" data-admin-tab="managed" data-managed-kind="crop">Crop Details</a>
+      <a href="#service-records" data-admin-tab="managed" data-managed-kind="service">Farmer Services</a>
+      <a href="#agriculture-records" data-admin-tab="managed" data-managed-kind="agriculture">Agriculture Information</a>
+      <a href="#other-records" data-admin-tab="managed" data-managed-kind="other">Other Related Information</a>
+      <a href="#crops" data-admin-tab="crops">🌾 Crop Guide Overrides</a>
+      <a href="#schemes" data-admin-tab="schemes">🏛️ Farmer &amp; Government Schemes</a>
+      <a href="#insurance" data-admin-tab="insurance">🛡️ Insurance &amp; Claims</a>
+      <a href="#mandi" data-admin-tab="mandi">📈 Mandi Rates</a>
+      <a href="#feedback" data-admin-tab="feedback">✉️ Farmer Feedback</a>
+      <a href="index.html">↩ View Live Portal</a>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-top">
+        <div>
+          <span class="eyebrow">KRISHIMITRA ADMIN CONSOLE (1563)</span>
+          <h1>Live Portal Content Editor</h1>
+          <p class="small">Every edit or addition to crops, schemes, insurance, claims, or mandi rates reflects immediately on the portal.</p>
+        </div>
+        <div class="admin-actions">
+          <span class="admin1563-badge" id="syncBadge">● Live Sync Ready</span>
+          <a class="btn btn-primary btn-sm" href="index.html" target="_blank" rel="noopener">Open Portal ↗</a>
+        </div>
+      </div>
+
+      <div class="admin-cards">
+        <div class="admin-stat"><span>Total Crops</span><strong id="statTotalCrops">8</strong></div>
+        <div class="admin-stat"><span>Total Schemes</span><strong id="statTotalSchemes">8</strong></div>
+        <div class="admin-stat"><span>Insurance &amp; Claim Tabs</span><strong id="statInsTabs">4</strong></div>
+        <div class="admin-stat"><span>Farmer Feedback</span><strong id="statFeedbackCount">0</strong></div>
+      </div>
+
+      <!-- 1. OVERVIEW -->
+      <section class="admin-panel admin1563-section active" data-section="overview">
+        <h3>Admin Control Overview</h3>
+        <p class="small">Changes are saved both to your browser storage and the backend API (<code>/api/portal-data</code> → <code>portal-overrides.json</code>) so updates appear immediately across tabs and page reloads.</p>
+        <ul class="admin-list">
+          <li><strong>Crops Editor:</strong> Modify any existing crop's 13 cultivation fields (season, soil, climate, seed rate, varieties, NPK, irrigation, IPM, harvest, yield, market value) or add new crops.</li>
+          <li><strong>Schemes Editor:</strong> Update Central &amp; Karnataka farmer schemes or publish new schemes with full eligibility, documents, and helpline links.</li>
+          <li><strong>Insurance &amp; Claim Protection:</strong> Edit PMFBY rules &amp; premium table, RWBCIS weather cover, Karnataka Samrakshane details, and step-by-step claim protection steps.</li>
+          <li><strong>Mandi Rates:</strong> Update live APMC/MSP modal, min, and max prices per quintal.</li>
+        </ul>
+        <div class="admin-actions" style="margin-top:14px;">
+          <button type="button" class="btn btn-outline" id="resetAllBtn">↺ Reset All Edits to Default</button>
+        </div>
+      </section>
+
+      <!-- 2. CROPS EDITOR -->
+      <section class="admin-panel admin1563-section" data-section="managed">
+        <h2 id="managedTitle">Database Content</h2>
+        <p id="managedStatus" role="status"></p>
+        <form id="managedForm" hidden>
+          <label for="managedRecord">Stored record</label>
+          <select id="managedRecord"></select>
+          <button class="btn" type="button" id="managedNew">Add new record</button>
+          <div class="admin1563-grid" id="managedFields"></div>
+          <button class="btn btn-primary" type="submit" id="managedSave">Save and publish</button>
+        </form>
+      </section>
+      <section class="admin-panel admin1563-section" data-section="crops">
+        <div class="admin1563-toolbar">
+          <div>
+            <h3 style="margin:0;">Edit or Add Crops</h3>
+            <span class="small">Select a crop to update its 13 guide fields, or create a brand-new crop guide.</span>
+          </div>
+          <div class="admin-actions">
+            <select id="cropSelector" aria-label="Select crop to edit" style="padding:9px 12px;border-radius:10px;border:1px solid #d4e2cc;"></select>
+            <button type="button" class="btn btn-primary btn-sm" id="newCropBtn">+ Add New Crop</button>
+          </div>
+        </div>
+
+        <form id="cropEditForm">
+          <div class="admin1563-grid">
+            <label class="admin1563-field">Crop Name *<input id="c_cropName" required></label>
+            <label class="admin1563-field">Emoji Icon<input id="c_icon" placeholder="🌾"></label>
+            <label class="admin1563-field">Category
+              <select id="c_category">
+                <option value="cereals">Cereals &amp; Millets</option>
+                <option value="pulses-oilseeds">Pulses &amp; Oilseeds</option>
+                <option value="cash">Cash Crops</option>
+              </select>
+            </label>
+            <label class="admin1563-field">Category Badge Label<input id="c_categoryLabel" placeholder="CEREAL CROP"></label>
+            <label class="admin1563-field">Subtitle<input id="c_subtitle" placeholder="Rice • Cereal Crop"></label>
+            <label class="admin1563-field">Short Season Tag<input id="c_seasonShort" placeholder="Kharif (Jun–Jul)"></label>
+            <label class="admin1563-field">Short Yield Tag<input id="c_yieldShort" placeholder="22–32 q/acre"></label>
+            <label class="admin1563-field">Short Market Value Tag<input id="c_marketShort" placeholder="₹2,441–₹2,461/q"></label>
+            <label class="admin1563-field">Suitable Season<textarea id="c_suitableSeason"></textarea></label>
+            <label class="admin1563-field">Best Soil<textarea id="c_bestSoil"></textarea></label>
+            <label class="admin1563-field">Suitable Climate<textarea id="c_suitableClimate"></textarea></label>
+            <label class="admin1563-field">Seed Rate<textarea id="c_seedRate"></textarea></label>
+            <label class="admin1563-field">Sowing Method<textarea id="c_sowingMethod"></textarea></label>
+            <label class="admin1563-field">Best Varieties<textarea id="c_bestVarieties"></textarea></label>
+            <label class="admin1563-field">Fertilizer Requirement (NPK)<textarea id="c_fertilizerRequirement"></textarea></label>
+            <label class="admin1563-field">Irrigation<textarea id="c_irrigation"></textarea></label>
+            <label class="admin1563-field full">Major Pest &amp; Disease Control (IPM)<textarea id="c_pestControl"></textarea></label>
+            <label class="admin1563-field">Harvesting Time<textarea id="c_harvestingTime"></textarea></label>
+            <label class="admin1563-field">Expected Yield<textarea id="c_expectedYield"></textarea></label>
+            <label class="admin1563-field full">Full Market Value Reference<textarea id="c_marketValue"></textarea></label>
+          </div>
+          <div class="admin-actions" style="margin-top:16px;">
+            <button type="submit" class="btn btn-primary">💾 Save Crop Changes</button>
+            <button type="button" class="btn btn-outline" id="resetCropBtn">↺ Reset Selected Crop</button>
+            <button type="button" class="btn btn-outline is-hidden" id="deleteCropBtn" style="color:#a12828;border-color:#e2b7b7;">🗑 Delete Custom Crop</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 3. SCHEMES EDITOR -->
+      <section class="admin-panel admin1563-section" data-section="schemes">
+        <div class="admin1563-toolbar">
+          <div>
+            <h3 style="margin:0;">Edit or Add Farmer Schemes</h3>
+            <span class="small">Update Central &amp; Karnataka government scheme details or add a new scheme.</span>
+          </div>
+          <div class="admin-actions">
+            <select id="schemeSelector" aria-label="Select scheme to edit" style="padding:9px 12px;border-radius:10px;border:1px solid #d4e2cc;"></select>
+            <button type="button" class="btn btn-primary btn-sm" id="newSchemeBtn">+ Add New Scheme</button>
+          </div>
+        </div>
+
+        <form id="schemeEditForm">
+          <div class="admin1563-grid">
+            <label class="admin1563-field">Scheme Title *<input id="s_title" required></label>
+            <label class="admin1563-field">Scheme Code &amp; Icon
+              <div style="display:flex;gap:8px;">
+                <input id="s_code" placeholder="09" style="width:90px;">
+                <input id="s_icon" placeholder="🏛️">
+              </div>
+            </label>
+            <label class="admin1563-field">Government Level
+              <select id="s_part">
+                <option value="central">Central Govt</option>
+                <option value="karnataka">Karnataka Govt</option>
+              </select>
+            </label>
+            <label class="admin1563-field">Part Label<input id="s_partLabel" placeholder="Central Govt. Scheme"></label>
+            <label class="admin1563-field">Short Highlight Badge<input id="s_shortBadge" placeholder="₹6,000 / year"></label>
+            <label class="admin1563-field">Official Portal URL<input id="s_websiteUrl" placeholder="https://..."></label>
+            <label class="admin1563-field">Purpose<textarea id="s_purpose"></textarea></label>
+            <label class="admin1563-field">Eligibility<textarea id="s_eligibility"></textarea></label>
+            <label class="admin1563-field">Benefits<textarea id="s_benefits"></textarea></label>
+            <label class="admin1563-field">Financial Assistance<textarea id="s_financialAssistance"></textarea></label>
+            <label class="admin1563-field full">Required Documents<textarea id="s_documents"></textarea></label>
+            <label class="admin1563-field">How to Apply<textarea id="s_howToApply"></textarea></label>
+            <label class="admin1563-field">Last Date / Cut-off<textarea id="s_lastDate"></textarea></label>
+            <label class="admin1563-field">Official Website Text<input id="s_website"></label>
+            <label class="admin1563-field">Helpline<input id="s_helpline"></label>
+            <label class="admin1563-field full">References<input id="s_references"></label>
+          </div>
+          <div class="admin-actions" style="margin-top:16px;">
+            <button type="submit" class="btn btn-primary">💾 Save Scheme Changes</button>
+            <button type="button" class="btn btn-outline" id="resetSchemeBtn">↺ Reset Selected Scheme</button>
+            <button type="button" class="btn btn-outline is-hidden" id="deleteSchemeBtn" style="color:#a12828;border-color:#e2b7b7;">🗑 Delete Custom Scheme</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 4. INSURANCE & CLAIM PROTECTION EDITOR -->
+      <section class="admin-panel admin1563-section" data-section="insurance">
+        <div class="admin1563-toolbar">
+          <div>
+            <h3 style="margin:0;">Edit Crop Insurance &amp; Claim Protection</h3>
+            <span class="small">Edit PMFBY details, premium rates, RWBCIS weather cover, Samrakshane, and claim steps.</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="resetInsuranceBtn">↺ Reset Insurance Defaults</button>
+        </div>
+
+        <div class="admin1563-subtabs" id="insAdminTabs">
+          <button type="button" class="admin1563-subtab active" data-ins-panel="pmfby">PMFBY &amp; Premiums</button>
+          <button type="button" class="admin1563-subtab" data-ins-panel="rwbcis">RWBCIS Cover</button>
+          <button type="button" class="admin1563-subtab" data-ins-panel="samrakshane">Karnataka Samrakshane</button>
+          <button type="button" class="admin1563-subtab" data-ins-panel="claims">Claim Protection Steps</button>
+        </div>
+
+        <form id="insuranceEditForm">
+          <div id="insPanel_pmfby">
+            <label class="admin1563-field">PMFBY Heading<input id="ins_pmfbyHeading"></label>
+            <div class="admin1563-grid" id="insPmfbyRowsWrap"></div>
+            <h4 style="margin:20px 0 8px;color:var(--deep);">Maximum Farmer Premium Rates Table</h4>
+            <div id="insPremiumRowsWrap"></div>
+            <label class="admin1563-field" style="margin-top:12px;">Premium Illustration Note<textarea id="ins_premiumNote"></textarea></label>
+          </div>
+
+          <div id="insPanel_rwbcis" class="is-hidden">
+            <label class="admin1563-field">RWBCIS Heading<input id="ins_rwbcisHeading"></label>
+            <label class="admin1563-field" style="margin-top:12px;">RWBCIS Description<textarea id="ins_rwbcisBody"></textarea></label>
+            <div class="admin1563-grid" id="insRwbcisHighlightsWrap"></div>
+          </div>
+
+          <div id="insPanel_samrakshane" class="is-hidden">
+            <label class="admin1563-field">Samrakshane Heading<input id="ins_samrakshaneHeading"></label>
+            <div class="admin1563-grid" id="insSamrakshaneRowsWrap"></div>
+          </div>
+
+          <div id="insPanel_claims" class="is-hidden">
+            <div class="admin1563-toolbar" style="border:0;padding:0;margin-bottom:10px;">
+              <label class="admin1563-field" style="flex:1;">Claim Guide Heading<input id="ins_claimHeading"></label>
+              <button type="button" class="btn btn-outline btn-sm" id="addClaimStepBtn">+ Add Claim Step</button>
+            </div>
+            <div id="insClaimStepsWrap"></div>
+            <label class="admin1563-field" style="margin-top:12px;">Glossary &amp; Important Note<textarea id="ins_glossaryNote"></textarea></label>
+          </div>
+
+          <div class="admin-actions" style="margin-top:18px;">
+            <button type="submit" class="btn btn-primary">💾 Save Insurance &amp; Claim Changes</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 5. MANDI RATES EDITOR -->
+      <section class="admin-panel admin1563-section" data-section="mandi">
+        <div class="admin1563-toolbar">
+          <div>
+            <h3 style="margin:0;">Edit Mandi Rates (₹ / Quintal)</h3>
+            <span class="small">Update live reference modal, min, max rates and APMC market names.</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="resetMandiBtn">↺ Reset Mandi Rates</button>
+        </div>
+        <form id="mandiEditForm">
+          <div id="mandiRowsEditor"></div>
+          <div class="admin-actions" style="margin-top:16px;">
+            <button type="submit" class="btn btn-primary">💾 Save Mandi Rate Changes</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 6. FARMER FEEDBACK -->
+      <section class="admin-panel admin1563-section" data-section="feedback">
+        <div class="admin1563-toolbar">
+          <h3 style="margin:0;">Farmer Feedback Messages</h3>
+          <button type="button" class="btn btn-outline btn-sm" id="refreshFeedbackBtn">Refresh Feedback</button>
+        </div>
+        <p class="small" id="adminFeedbackStatus" role="status"></p>
+        <ul class="admin-list" id="feedbackList"></ul>
+      </section>
+    </main>
+  </div>
+
+  <script src="data-i18n.js"></script>
+  <script src="data-schemes.js"></script>
+  <script src="1563.js"></script>
+  <script src="managed-content-admin.js"></script>
+</body>
+</html>

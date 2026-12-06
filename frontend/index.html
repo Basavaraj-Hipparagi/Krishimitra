@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17573c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="KrishiMitra">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/krishi-smart-apple-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/krishi-smart-192.png">
+  <link rel="stylesheet" href="pwa.css?v=5">
+  <script>
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      window.krishiInstallPrompt = event;
+    });
+  </script>
+  <script src="pwa.js?v=5" defer></script>
+  <title>Krishi Mitra | Agricultural Information Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="farmer-services.css">
+  <style>[data-managed-articles][hidden] { display: none; } [data-managed-articles] { margin-top: 2rem; }</style>
+</head>
+
+<body>
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <div class="welcome-ticker" aria-label="Welcome banner">
+    <div class="ticker-track">
+      <span class="ticker-item"><span class="ticker-dot"></span>ಕೃಷಿ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>Welcome to KrishiMitra</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>कृषि मित्र में आपका स्वागत है</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>कृषी मित्रमध्ये आपले स्वागत आहे</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>ಕೃಷಿ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>Welcome to KrishiMitra</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>कृषि मित्र में आपका स्वागत है</span>
+      <span class="ticker-item"><span class="ticker-dot"></span>कृषी मित्रमध्ये आपले स्वागत आहे</span>
+    </div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#home" data-page-link="home">
+      <span class="brand-mark">🌱</span>
+      <span>Krishi<span class="brand-accent">Mitra</span><small data-i18n="brandTagline">FARM SMART. GROW
+          BETTER.</small></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+    <nav id="mainNav" aria-label="Primary navigation">
+      <a href="#home" data-page-link="home"><span class="nav-ico" aria-hidden="true">🏠</span><span
+          data-i18n="home">Home</span></a>
+      <a href="#about" data-page-link="about"><span class="nav-ico" aria-hidden="true">🌱</span><span
+          data-i18n="about">About</span></a>
+      <a href="#crops" data-page-link="crops"><span class="nav-ico" aria-hidden="true">🌾</span><span
+          data-i18n="crops">Crops</span></a>
+      <a href="#schemes" data-page-link="schemes"><span class="nav-ico" aria-hidden="true">🏛️</span><span
+          data-i18n="schemes">Schemes</span></a>
+      <a href="#insurance" data-page-link="insurance"><span class="nav-ico" aria-hidden="true">🛡️</span><span
+          data-i18n="navInsurance">Insurance</span></a>
+      <a href="#weather" data-page-link="weather"><span class="nav-ico" aria-hidden="true">⛅</span><span
+          data-i18n="weather">Weather</span></a>
+      <a href="#mandi" data-page-link="mandi" id="navMandiLink" class="auth-only"><span class="nav-ico"
+          aria-hidden="true">📈</span><span data-i18n="mandi">Mandi Price</span></a>
+      <a href="#farmerServices" data-page-link="farmerServices" id="navFarmerServicesLink" class="auth-only"><span class="nav-ico" aria-hidden="true">📋</span><span data-i18n="farmerServicesTitle">Farmer Services</span></a>
+      <a href="#contact" data-page-link="contact"><span class="nav-ico" aria-hidden="true">✉️</span><span
+          data-i18n="contact">Contact</span></a>
+    </nav>
+    <div class="header-actions">
+      <select id="language" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+        <option value="mr">मराठी</option>
+      </select>
+      <button class="btn btn-primary btn-sm" id="loginOpen" data-i18n="farmerLoginBtn">Farmer Login</button>
+      <div class="profile-menu-wrap is-hidden" id="farmerAuthPill">
+        <button type="button" class="profile-trigger-btn" id="profileMenuBtn" aria-expanded="false" aria-haspopup="true">
+          <span class="profile-avatar" aria-hidden="true">👤</span>
+          <span data-i18n="profileBtnLabel">Profile</span>
+          <span class="profile-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="profile-dropdown is-hidden" id="profileDropdown" role="menu">
+          <div class="profile-dropdown-head">
+            <small data-i18n="profileSignedInAs">Farmer Mobile</small>
+            <strong id="farmerPhoneShort">+91</strong>
+          </div>
+          <button type="button" class="btn btn-outline btn-xs profile-logout-btn" id="logoutBtn" data-i18n="logoutBtn">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Left Slide-In Navigation Drawer (root-level so sticky/backdrop-filter never clips it) -->
+  <div class="nav-drawer-backdrop" id="navDrawerBackdrop" aria-hidden="true"></div>
+  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation menu" aria-hidden="true">
+    <div class="nav-drawer-head">
+      <span class="nav-drawer-brand">🌱 Krishi<span class="brand-accent">Mitra</span></span>
+      <button type="button" class="nav-drawer-close" id="navDrawerClose" aria-label="Close navigation">×</button>
+    </div>
+    <div class="mobile-nav-links">
+      <a href="#home" data-page-link="home"><span class="nav-ico" aria-hidden="true">🏠</span><span data-i18n="home">Home</span></a>
+      <a href="#about" data-page-link="about"><span class="nav-ico" aria-hidden="true">🌱</span><span data-i18n="about">About</span></a>
+      <a href="#crops" data-page-link="crops"><span class="nav-ico" aria-hidden="true">🌾</span><span data-i18n="crops">Crops</span></a>
+      <a href="#schemes" data-page-link="schemes"><span class="nav-ico" aria-hidden="true">🏛️</span><span data-i18n="schemes">Schemes</span></a>
+      <a href="#insurance" data-page-link="insurance"><span class="nav-ico" aria-hidden="true">🛡️</span><span data-i18n="navInsurance">Insurance</span></a>
+      <a href="#weather" data-page-link="weather"><span class="nav-ico" aria-hidden="true">⛅</span><span data-i18n="weather">Weather</span></a>
+      <a href="#mandi" data-page-link="mandi" id="mobileMandiLink" class="auth-only"><span class="nav-ico" aria-hidden="true">📈</span><span data-i18n="mandi">Mandi Price</span></a>
+      <a href="#farmerServices" data-page-link="farmerServices" id="mobileFarmerServicesLink" class="auth-only"><span class="nav-ico" aria-hidden="true">📋</span><span data-i18n="farmerServicesTitle">Farmer Services</span></a>
+      <a href="#contact" data-page-link="contact"><span class="nav-ico" aria-hidden="true">✉️</span><span data-i18n="contact">Contact</span></a>
+    </div>
+  </aside>
+
+  <!-- Small Farmer Location Section (Visible Once Logged In) -->
+  <section class="farmer-location-bar is-hidden" id="farmerLocationBar" aria-label="Logged in farmer location">
+    <div class="farmer-loc-inner">
+      <div class="farmer-loc-item farmer-loc-phone-item">
+        <span class="loc-pulse-dot"></span>
+        <span><strong data-i18n="loggedInLabel">Logged in:</strong> <span id="farmerPhoneBadge">+91</span></span>
+      </div>
+      <div class="farmer-loc-item">
+        <span>📍</span>
+        <span><strong data-i18n="yourLocationLabel">Your Location:</strong> <span id="farmerLocLabel">Detecting
+            location…</span></span>
+      </div>
+      <div class="farmer-loc-item">
+        <span id="farmerLocWeather" class="farmer-loc-weather">--</span>
+        <button type="button" class="btn-loc-refresh" id="refreshFarmerLocBtn" data-i18n="refreshLocBtn">Refresh
+          Location</button>
+      </div>
+    </div>
+  </section>
+
+  <main id="portalMain">
+    <!-- PAGE 1: HOME -->
+    <div class="portal-page active-page" id="home" data-page="home">
+      <div class="pwa-float">
+        <button class="pwa-install-action" type="button" id="pwaInstall" aria-controls="pwaGuide" hidden>
+          <span class="pwa-install-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12m-4-4 4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
+              </svg>
+            </span>
+          <span class="pwa-install-label" data-pwa-copy="0">Install</span>
+        </button>
+      </div>
+      <section class="hero">
+        <div class="hero-content">
+          <span class="eyebrow" data-i18n="heroTag">YOUR FARMING COMPANION</span>
+          <h1 data-i18n="heroTitle">Grow with knowledge.<br><em>Harvest prosperity.</em></h1>
+          <p data-i18n="heroText">Reliable crop guidance, government scheme information, local weather and market
+            updates — all in one simple place.</p>
+          <div class="hero-buttons">
+            <a class="btn btn-primary" href="#crops" data-page-link="crops" data-i18n="exploreCrops">Explore crop guides
+              ↗</a>
+            <a class="btn btn-glass" href="#schemes" id="exploreFarmerServices" data-page-link="schemes" data-i18n="explore">Explore farmer
+              services</a>
+          </div>
+          <div class="hero-note">🌾 <span data-i18n="heroNote">Information made simple for every farmer</span></div>
+          <div class="hero-tip-inline">
+            <span>🌿</span>
+            <div>
+              <b data-i18n="seasonTip">Seasonal tip</b>:
+              <span data-i18n="tipText">Check local rainfall forecasts before planning irrigation.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right-Corner Radial Glassmorphic Ecosystem Hub (matching uploaded visual) -->
+        <div class="hero-hub-stage">
+          <div class="hero-hub" aria-label="KrishiMitra portal services">
+            <svg class="hub-connectors" viewBox="0 0 560 360" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="hubBeam" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="rgba(255, 255, 255, 0.96)" />
+                  <stop offset="100%" stop-color="rgba(218, 252, 224, 0.72)" />
+                </linearGradient>
+              </defs>
+              <!-- Center Hub at (245, 200) -->
+              <line x1="245" y1="200" x2="145" y2="148" stroke="url(#hubBeam)" stroke-width="2"
+                stroke-linecap="round" />
+              <circle cx="152" cy="152" r="7.5" fill="rgba(255,255,255,0.26)" />
+              <circle cx="152" cy="152" r="4" fill="#ffffff" />
+
+              <line x1="245" y1="200" x2="260" y2="92" stroke="url(#hubBeam)" stroke-width="2" stroke-linecap="round" />
+              <circle cx="258" cy="100" r="7.5" fill="rgba(255,255,255,0.26)" />
+              <circle cx="258" cy="100" r="4" fill="#ffffff" />
+
+              <line x1="245" y1="200" x2="368" y2="142" stroke="url(#hubBeam)" stroke-width="2"
+                stroke-linecap="round" />
+              <circle cx="360" cy="146" r="7.5" fill="rgba(255,255,255,0.26)" />
+              <circle cx="360" cy="146" r="4" fill="#ffffff" />
+
+              <line x1="245" y1="200" x2="386" y2="212" stroke="url(#hubBeam)" stroke-width="2"
+                stroke-linecap="round" />
+              <circle cx="378" cy="211" r="7.5" fill="rgba(255,255,255,0.26)" />
+              <circle cx="378" cy="211" r="4" fill="#ffffff" />
+
+              <line x1="245" y1="200" x2="360" y2="286" stroke="url(#hubBeam)" stroke-width="2"
+                stroke-linecap="round" />
+              <circle cx="352" cy="280" r="7.5" fill="rgba(255,255,255,0.26)" />
+              <circle cx="352" cy="280" r="4" fill="#ffffff" />
+            </svg>
+
+            <!-- Center Glowing Sprout & Field Emblem -->
+            <div class="hub-center-node" aria-hidden="true">
+              <div class="hub-center-ring">
+                <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+                  <path d="M32 34V18" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
+                  <path d="M32 24C25 24 20 18 20 12C27 12 32 17 32 24Z" fill="#ffffff" />
+                  <path d="M32 27C39 27 44 21 44 15C37 15 32 20 32 27Z" fill="#e2f7d4" />
+                  <path d="M12 42C20 37 28 36 36 37C42 38 47 40 52 43" stroke="#ffffff" stroke-width="2.6"
+                    stroke-linecap="round" />
+                  <path d="M15 48C22 44 30 43 38 44C43 45 47 47 50 49" stroke="#e2f7d4" stroke-width="2.4"
+                    stroke-linecap="round" />
+                  <path d="M20 53C26 50 32 49 39 50C42 51 45 52 47 53" stroke="#cde8bd" stroke-width="2.2"
+                    stroke-linecap="round" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- 1. Crop Information -->
+            <a href="#crops" data-page-link="crops" class="hub-pill hub-pill-crops">
+              <span class="hub-pill-icon">
+                <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+                  <path d="M22 31V9" stroke="#d89216" stroke-width="2.2" stroke-linecap="round" />
+                  <path d="M22 14L17 10M22 19L16 15M22 24L17 20M22 14L27 10M22 19L28 15M22 24L27 20" stroke="#f0a828"
+                    stroke-width="2.4" stroke-linecap="round" />
+                  <path d="M7 27C7 31 11 34 15.5 34C20 34 24 31 24 27H7Z" fill="#c9893d" />
+                  <path d="M9 27C10 24 21 24 22 27H9Z" fill="#f7e3a1" />
+                  <circle cx="28" cy="31" r="3" fill="#d93829" />
+                  <circle cx="32.5" cy="31.5" r="2.5" fill="#e8523f" />
+                </svg>
+              </span>
+              <span class="hub-pill-text" data-i18n="hubCrops">Crop<br>Information</span>
+            </a>
+
+            <!-- 2. Government Schemes -->
+            <a href="#schemes" data-page-link="schemes" class="hub-pill hub-pill-schemes">
+              <span class="hub-pill-icon">
+                <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+                  <path d="M20 5L16.5 11H23.5L20 5Z" fill="#2d4233" />
+                  <rect x="15" y="12" width="10" height="4" rx="1.5" fill="#2d4233" />
+                  <circle cx="28" cy="18" r="6.5" fill="#1e7a42" />
+                  <path d="M25.5 15.5H30.5M25.5 17.8H30.2M26.5 15.5C28.8 15.5 29.2 18.8 26.5 18.8L29.8 21.8"
+                    stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  <path
+                    d="M9 28L15 24H23C24.5 24 25.5 25 25.5 26.2C25.5 27.4 24.5 28 23 28H19L27 28C29 28 31 27 32 28.5C32.6 29.5 31.5 31 29.5 31.8L19.5 34L12 31.5L9 28Z"
+                    fill="#1b5e36" />
+                </svg>
+              </span>
+              <span class="hub-pill-text" data-i18n="hubSchemes">Government<br>Schemes</span>
+            </a>
+
+            <!-- 3. Crop Insurance -->
+            <a href="#insurance" data-page-link="insurance" class="hub-pill hub-pill-insurance">
+              <span class="hub-pill-icon">
+                <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+                  <path d="M14 7L6 10.5V18.5C6 24.5 9.5 29.5 14 31.5C18.5 29.5 22 24.5 22 18.5V10.5L14 7Z"
+                    fill="#1c6e3b" />
+                  <path d="M14 13C11.5 15.5 11.5 20.5 14 23C16.5 20.5 16.5 15.5 14 13Z" fill="#a7e378" />
+                  <rect x="22" y="10" width="13" height="18" rx="2" fill="#e9f6e4" stroke="#2c7a48"
+                    stroke-width="1.6" />
+                  <path d="M25 15H32M25 19H30M25 23H29" stroke="#2c7a48" stroke-width="1.6" stroke-linecap="round" />
+                  <circle cx="32" cy="27" r="4.5" fill="#238a49" />
+                  <path d="M30 27L31.4 28.4L34.2 25.6" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="hub-pill-text" data-i18n="hubInsurance">Crop<br>Insurance</span>
+            </a>
+
+            <!-- 4. Mandi Prices -->
+            <a href="#mandi" data-page-link="mandi" class="hub-pill hub-pill-mandi">
+              <span class="hub-pill-icon">
+                <svg viewBox="0 0 40 40" width="34" height="34" fill="none">
+                  <rect x="6" y="25" width="4" height="8" rx="1" fill="#1e6b3a" />
+                  <rect x="12" y="21" width="4" height="12" rx="1" fill="#2b874b" />
+                  <rect x="18" y="16" width="4" height="17" rx="1" fill="#46a354" />
+                  <path d="M6 21L13 15L18 17L26 9" stroke="#18542e" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                  <path d="M22 9H26V13" stroke="#18542e" stroke-width="2.2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                  <ellipse cx="30" cy="29" rx="6.5" ry="4" fill="#d4a03a" />
+                  <ellipse cx="30" cy="27.2" rx="5.5" ry="2.5" fill="#f5cf64" />
+                </svg>
+              </span>
+              <span class="hub-pill-text" data-i18n="hubMandi">Mandi<br>Prices</span>
+            </a>
+
+            <!-- 5. Farmer Land Survey (matching the surveyor tripod & dashed plot in the hero picture) -->
+            <a href="#farmerServices" data-page-link="farmerServices" class="hub-pill hub-pill-survey">
+              <span class="hub-pill-icon">
+                <svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="surveyPlotGrad" x1="4" y1="21" x2="27" y2="33" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#7be053" />
+                      <stop offset="100%" stop-color="#3f9c2c" />
+                    </linearGradient>
+                  </defs>
+                  <!-- Surveyed Green Land Parcel -->
+                  <path d="M4 29.5L11.5 21L26.5 23.2L19.5 33.5Z" fill="url(#surveyPlotGrad)" stroke="#194e2c"
+                    stroke-width="1.4" stroke-linejoin="round" />
+                  <path d="M8.5 26.2L22.8 28.4M12 22.8L8.8 31M19 22.4L15 32.2" stroke="rgba(235, 255, 218, 0.45)"
+                    stroke-width="0.9" />
+                  <path d="M4 29.5L11.5 21L26.5 23.2L19.5 33.5Z" stroke="#ffffff" stroke-width="1.3"
+                    stroke-dasharray="2.4 1.7" stroke-linejoin="round" />
+                  <!-- Plot Corner Location Pins -->
+                  <path
+                    d="M11.5 13.5C9.7 13.5 8.3 14.9 8.3 16.7C8.3 19.1 11.5 22 11.5 22C11.5 22 14.7 19.1 14.7 16.7C14.7 14.9 13.3 13.5 11.5 13.5Z"
+                    fill="#ffffff" stroke="#184d2c" stroke-width="1.1" />
+                  <circle cx="11.5" cy="16.6" r="1.2" fill="#184d2c" />
+                  <path
+                    d="M24 15.5C22.4 15.5 21.1 16.8 21.1 18.4C21.1 20.6 24 23.2 24 23.2C24 23.2 26.9 20.6 26.9 18.4C26.9 16.8 25.6 15.5 24 15.5Z"
+                    fill="#ffffff" stroke="#184d2c" stroke-width="1.1" />
+                  <circle cx="24" cy="18.3" r="1.1" fill="#184d2c" />
+                  <!-- Yellow Surveying Tripod & GPS Total Station -->
+                  <path d="M31.5 21L26 35M31.5 21L31.5 36M31.5 21L36.8 34.5" stroke="#485950" stroke-width="1.6"
+                    stroke-linecap="round" />
+                  <path d="M31.5 21L28.5 28.5M31.5 21L31.5 29M31.5 21L34.3 28.2" stroke="#f0b914" stroke-width="2.1"
+                    stroke-linecap="round" />
+                  <rect x="28.3" y="19.5" width="6.4" height="2.2" rx="0.9" fill="#23372b" />
+                  <rect x="28.6" y="13.2" width="5.8" height="6.4" rx="1.2" fill="#f7c81c" stroke="#22352a"
+                    stroke-width="1" />
+                  <circle cx="31.5" cy="16.3" r="1.5" fill="#1d3225" />
+                  <rect x="27.8" y="9.4" width="7.4" height="3.4" rx="1.5" fill="#ffe047" stroke="#22352a"
+                    stroke-width="1" />
+                  <rect x="30" y="7.6" width="3" height="1.8" rx="0.7" fill="#22352a" />
+                </svg>
+              </span>
+              <span class="hub-pill-text" data-i18n="hubSurvey">Farmer<br>Land Survey</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="quick-stats reveal">
+        <div><strong>🌾</strong><span data-i18n="statCrops">Detailed Crop Guides</span></div>
+        <div><strong>🏛️</strong><span data-i18n="statSchemes">Farmer Support Schemes</span></div>
+        <div><strong>🌐</strong><span data-i18n="statLangs">Portal Languages</span></div>
+        <div><strong>24/7</strong><span data-i18n="statInfo">Farmer Information</span></div>
+      </section>
+    </div>
+
+    <!-- PAGE 2: ABOUT -->
+    <section class="section intro portal-page" id="about" data-page="about">
+      <div class="section-copy reveal">
+        <span class="eyebrow" data-i18n="aboutEyebrow">ABOUT KRISHIMITRA</span>
+        <h2 data-i18n="aboutTitle">Technology that understands <em>the soil.</em></h2>
+        <p data-i18n="aboutText">KrishiMitra is a farmer-friendly agricultural information portal concept. It brings
+          crop practices, scheme awareness, weather guidance and market information together in a clear, multilingual
+          experience.</p>
+        <div class="intro-highlights">
+          <span class="intro-pill" data-i18n="pillSoil">🌱 Soil &amp; Season Fit</span>
+          <span class="intro-pill" data-i18n="pillNpk">🧪 NPK &amp; Irrigation</span>
+          <span class="intro-pill" data-i18n="pillIpm">🛡️ IPM Protection</span>
+          <span class="intro-pill" data-i18n="pillMsp">💰 2026–27 MSP/FRP</span>
+        </div>
+        <a class="text-link" href="#crops" data-page-link="crops" data-i18n="browseCrops">Browse crop library ↗</a>
+      </div>
+      <div class="intro-image reveal"></div>
+    </section>
+
+    <!-- PAGE 3: CROPS -->
+    <section class="section tinted portal-page guide-themed" id="crops" data-page="crops">
+      <div class="section-heading reveal">
+        <span class="eyebrow" data-i18n="cropEyebrow">FIELD KNOWLEDGE • COMPLETE CROP GUIDES</span>
+        <h2 data-i18n="cropTitle">Grow the right way</h2>
+        <p data-i18n="cropSub">Complete cultivation guidance for Paddy, Ragi, Maize, Jowar, Red Gram, Groundnut, Cotton,
+          and Sugarcane — select any crop to inspect season, soil, varieties, NPK, irrigation, IPM, harvest, yield, and
+          market value.</p>
+      </div>
+
+      <div class="crop-controls reveal">
+        <div class="tab-bar" id="cropCategoryTabs" role="tablist" aria-label="Crop categories">
+          <span class="tab-indicator" id="cropCatIndicator"></span>
+          <button class="tab-btn active" data-category="all" role="tab" aria-selected="true" data-i18n="catAll">All
+            Crops</button>
+          <button class="tab-btn" data-category="cereals" role="tab" aria-selected="false"
+            data-i18n="catCereals">Cereals &amp; Millets</button>
+          <button class="tab-btn" data-category="pulses-oilseeds" role="tab" aria-selected="false"
+            data-i18n="catPulses">Pulses &amp; Oilseeds</button>
+          <button class="tab-btn" data-category="cash" role="tab" aria-selected="false" data-i18n="catCash">Cash
+            Crops</button>
+        </div>
+
+        <div class="crop-search-wrap">
+          <span>🔍</span>
+          <input type="search" class="crop-search" id="cropSearch" placeholder="Search crop, variety, soil or season..."
+            data-i18n-placeholder="cropSearchPlaceholder" aria-label="Search crops">
+        </div>
+      </div>
+
+      <p class="small" id="regionalCropSummary" hidden></p>
+      <div id="cropGpsPrompt" hidden>
+        <p class="small" data-i18n="farmGpsPrompt">Allow GPS to find your district and load local crops.</p>
+        <button type="button" id="cropGpsBtn" class="btn btn-primary btn-sm" data-i18n="locModalAllowBtn">Allow GPS</button>
+      </div>
+      <div class="card-grid" id="cropCards"></div>
+      <div data-managed-articles="agriculture" class="card-grid" hidden></div>
+    </section>
+
+    <!-- PAGE 4: SCHEMES -->
+    <section class="section portal-page guide-themed" id="schemes" data-page="schemes">
+      <div class="section-heading reveal">
+        <span class="eyebrow" data-i18n="schemeEyebrow">FARMER SUPPORT GUIDE • INDIA &amp; KARNATAKA</span>
+        <h2 data-i18n="schemeTitle">Major farmer support schemes</h2>
+        <p data-i18n="schemeSub">Central and Karnataka government schemes with eligibility, financial assistance,
+          required documents, application process, official websites, and helplines.</p>
+      </div>
+
+      <div class="scheme-controls reveal">
+        <div class="tab-bar" id="schemeCategoryTabs" role="tablist" aria-label="Scheme categories">
+          <span class="tab-indicator" id="schemeCatIndicator"></span>
+          <button class="tab-btn active" data-scheme="all" role="tab" aria-selected="true" data-i18n="schemeAll">All
+            Schemes</button>
+          <button class="tab-btn" data-scheme="central" role="tab" aria-selected="false"
+            data-i18n="schemeCentral">Central Govt</button>
+          <button class="tab-btn" data-scheme="karnataka" role="tab" aria-selected="false"
+            data-i18n="schemeKarnataka">Karnataka Govt</button>
+        </div>
+      </div>
+
+      <div class="scheme-grid" id="schemeGrid"></div>
+
+      <p class="notice reveal" data-i18n="schemeNotice">Important: This student project provides scheme awareness, not a
+        government service. Always confirm current eligibility, deadlines, compensation rates and application status on
+        the official portal or with your local agriculture office. Disaster compensation differs by state, notified
+        event and assessment.</p>
+    </section>
+
+    <!-- PAGE 5: CROP INSURANCE & CLAIM PROTECTION (View Details Gated to Logged-In Farmers) -->
+    <section class="section tinted portal-page guide-themed" id="insurance" data-page="insurance">
+      <div class="section-heading reveal">
+        <span class="eyebrow" id="insuranceEyebrow">CROP INSURANCE • INDIA &amp; KARNATAKA</span>
+        <h2 id="insuranceTitle">Crop insurance &amp; claim protection</h2>
+        <p id="insuranceSub">Understand PMFBY, RWBCIS weather cover, Karnataka Samrakshane implementation, maximum
+          farmer premium rates, and the step-by-step claim process.</p>
+      </div>
+
+      <!-- Summary + View Gate Card (Always shows overview; View Option unlocks full details for logged-in farmers) -->
+      <div class="insurance-gate-card reveal" id="insuranceGateCard">
+        <div class="insurance-gate-grid">
+          <div class="insurance-preview-item"><span>🛡️</span>
+            <div><strong>PMFBY</strong><small>2% Kharif • 1.5% Rabi • 5% Commercial</small></div>
+          </div>
+          <div class="insurance-preview-item"><span>🌧️</span>
+            <div><strong>RWBCIS</strong><small>Weather-Index Trigger Protection</small></div>
+          </div>
+          <div class="insurance-preview-item"><span>🏛️</span>
+            <div><strong>Samrakshane</strong><small>Karnataka State Implementation</small></div>
+          </div>
+          <div class="insurance-preview-item"><span>⏱️</span>
+            <div><strong>72-Hour Claim</strong><small>Loss Reporting &amp; Helpline 14447</small></div>
+          </div>
+        </div>
+        <div class="insurance-gate-action">
+          <p class="small" id="insuranceGateNote" data-i18n="insuranceGatePrompt">Login with your WhatsApp OTP to view
+            complete insurance rules, premium tables, Samrakshane documents, and claim steps.</p>
+          <button type="button" class="btn btn-primary" id="viewInsuranceBtn" data-i18n="viewInsuranceBtn">View
+            Insurance &amp; Claim Protection 🔒</button>
+        </div>
+      </div>
+
+      <!-- Full Interactive Insurance Shell (Visible only when logged in & View clicked) -->
+      <div class="insurance-shell reveal is-hidden" id="insuranceShell">
+        <div class="insurance-tabs-header">
+          <div class="detail-tab-bar" id="insuranceTabBar" role="tablist" aria-label="Crop insurance topics">
+            <button type="button" class="detail-tab-btn active" data-ins-tab="pmfby" role="tab" aria-selected="true"
+              id="insTabPmfby">PMFBY &amp; Premium Rates</button>
+            <button type="button" class="detail-tab-btn" data-ins-tab="rwbcis" role="tab" aria-selected="false"
+              id="insTabRwbcis">RWBCIS Weather Cover</button>
+            <button type="button" class="detail-tab-btn" data-ins-tab="samrakshane" role="tab" aria-selected="false"
+              id="insTabSamrakshane">Karnataka Samrakshane</button>
+            <button type="button" class="detail-tab-btn" data-ins-tab="claims" role="tab" aria-selected="false"
+              id="insTabClaims">Claim Protection Guide</button>
+            <span class="detail-tab-underline" id="insuranceTabUnderline"></span>
+          </div>
+        </div>
+        <div class="insurance-body" id="insurancePanelBody"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: WEATHER -->
+    <section class="section weather-section portal-page" id="weather" data-page="weather">
+      <div class="weather-panel reveal">
+        <div class="weather-controls-col">
+          <span class="eyebrow" style="color: var(--lime-soft);" data-i18n="weatherEyebrow">LOCAL CONDITIONS</span>
+          <h2 data-i18n="weatherTitle">Weather for your farm</h2>
+          <p data-i18n="weatherIntro">Allow GPS access to see live weather and irrigation guidance for your location.</p>
+
+          <button type="button" class="btn btn-primary btn-sm" id="locateBtn" data-i18n="locateBtn">Use my location</button>
+
+          <p class="small" id="locationStatus" data-i18n="locationNotReq">Location not requested.</p>
+        </div>
+
+        <div class="weather-display-card">
+          <div class="weather-display-top">
+            <div class="weather-icon" id="weatherIcon">⛅</div>
+            <div>
+              <b id="weatherPlace" data-i18n="weatherPlaceDefault">Your location</b>
+              <strong id="weatherTemp">--°C</strong>
+              <span id="weatherDesc" data-i18n="weatherDescDefault">Allow GPS to view local weather</span>
+            </div>
+          </div>
+          <div class="weather-metrics">
+            <div class="weather-metric"><small data-i18n="weatherHumidity">Humidity</small><b
+                id="weatherHumidityVal">--%</b></div>
+            <div class="weather-metric"><small data-i18n="weatherWind">Wind</small><b id="weatherWindVal">-- km/h</b>
+            </div>
+            <div class="weather-metric"><small data-i18n="weatherRain">Rain</small><b id="weatherRainVal">-- mm</b>
+            </div>
+          </div>
+          <div class="weather-advisory" id="weatherAdvisory"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 7: MANDI PRICE (Removed from public dashboard — visible ONLY after Farmer Login) -->
+    <section class="section tinted portal-page auth-only guide-themed" id="mandi" data-page="mandi">
+      <div class="section-heading reveal">
+        <span class="eyebrow" data-i18n="mandiEyebrow">DISTRICT APMC</span>
+        <h2 data-i18n="mandiTitle">Mandi prices &amp; crop value</h2>
+        <p data-i18n="mandiSub">Latest reported APMC quotes for crops grown in your detected district.
+        </p>
+        <p id="mandiLocation" class="mandi-location"></p>
+        <p class="small" id="mandiPublicSource" hidden><a href="https://mandi-api.vercel.app/docs" target="_blank" rel="noopener noreferrer" data-i18n="mandiPublicSource">Mandi Price API · AGMARKNET data</a></p>
+      </div>
+
+      <div class="mandi-live-banner reveal">
+        <div class="mandi-live-status">
+          <span class="loc-pulse-dot"></span>
+          <div>
+            <strong id="mandiSyncSourceLabel" role="status">Live Daily Sync Ready</strong>
+            <span class="small" id="mandiCoverage"></span>
+            <span class="small" id="mandiLastUpdated">Last checked: --</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="syncMandiBtn" data-i18n="syncMandiBtn">↻ Sync Latest
+          Rates</button>
+        <button type="button" class="btn btn-primary btn-sm" id="mandiGpsBtn" data-i18n="locModalAllowBtn">Allow GPS</button>
+      </div>
+
+      <div class="mandi-toolbar reveal">
+        <div class="tab-bar" id="mandiCategoryTabs" role="tablist" aria-label="Mandi crop categories">
+          <span class="tab-indicator" id="mandiCatIndicator"></span>
+          <button type="button" class="tab-btn active" data-mandi-cat="all" role="tab" aria-selected="true"
+            data-i18n="catAll">All Crops</button>
+          <button type="button" class="tab-btn" data-mandi-cat="cereals" role="tab" aria-selected="false"
+            data-i18n="catCereals">Cereals &amp; Millets</button>
+          <button type="button" class="tab-btn" data-mandi-cat="pulses-oilseeds" role="tab" aria-selected="false"
+            data-i18n="catPulses">Pulses &amp; Oilseeds</button>
+          <button type="button" class="tab-btn" data-mandi-cat="cash" role="tab" aria-selected="false"
+            data-i18n="catCash">Cash Crops</button>
+        </div>
+
+        <div class="mandi-actions-group">
+          <select id="mandiSort" class="mandi-select" aria-label="Sort crops by price">
+            <option value="high" data-i18n="mandiSortHigh">Sort: High to Low</option>
+            <option value="low" data-i18n="mandiSortLow">Sort: Low to High</option>
+            <option value="az" data-i18n="mandiSortAz">Sort: A to Z</option>
+          </select>
+
+          <div class="view-toggle" role="group" aria-label="Mandi view mode">
+            <button type="button" class="view-toggle-btn active" data-mandi-view="cards" data-i18n="mandiViewCards">Rate
+              Cards</button>
+            <button type="button" class="view-toggle-btn" data-mandi-view="table" data-i18n="mandiViewTable">Rate
+              Table</button>
+          </div>
+        </div>
+      </div>
+
+      <p class="notice" id="mandiCategoryEmpty" data-i18n="mandiLocalNoCategory" hidden>No district crops in this category.</p>
+      <div class="mandi-board reveal" id="mandiCardsGrid"></div>
+
+      <div class="table-wrap reveal is-hidden" id="mandiTableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thCommodity">Commodity</th>
+              <th data-i18n="mandiLocalMarket">Market</th>
+              <th data-i18n="mandiLocalVariety">Variety</th>
+              <th data-i18n="mandiLocalModal">Modal price</th>
+              <th data-i18n="mandiLocalDate">Report date</th>
+            </tr>
+          </thead>
+          <tbody id="priceRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PAGE 8: CONTACT -->
+    <section class="section portal-page farmer-services" id="farmerServices" data-page="farmerServices" aria-labelledby="farmerServicesTitle">
+      <div id="serviceDashboard">
+        <header class="service-heading">
+          <span class="service-card-icon" aria-hidden="true">🏛️</span>
+          <div><h2 id="farmerServicesTitle" data-service-label="title" tabindex="-1">Farmer Services</h2>
+          <p data-service-label="intro">Find out what to do, what to take and which government office to visit.</p></div>
+          <a class="service-rtc-shortcut" href="https://landrecords.karnataka.gov.in/service2/RTC.aspx" target="_blank" rel="noopener noreferrer">
+            <span aria-hidden="true">📄</span>
+            <span data-i18n="farmerServicesRtc">See your RTC Details</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </header>
+        <div id="serviceCatalogFeedback">
+          <p id="serviceCatalogStatus" role="status">Loading Farmer Services…</p>
+          <button type="button" class="service-back" id="serviceCatalogRetry" data-i18n="farmerServicesRetry" hidden>Try again</button>
+        </div>
+        <div id="serviceCatalogContent" hidden>
+          <form class="service-search" id="serviceSearchForm" role="search">
+            <label for="serviceQuery" data-service-label="search">Find My Solution</label>
+            <div class="service-search-controls">
+              <input type="search" id="serviceQuery" maxlength="180" autocomplete="off"
+                placeholder="Example: My RTC has the wrong name" aria-describedby="serviceSearchHelp">
+              <button type="submit" class="btn btn-primary" data-service-label="searchButton">Find services</button>
+            </div>
+            <p id="serviceSearchHelp" data-service-label="privacy">Search for a problem, without entering identity or bank details.</p>
+          </form>
+          <div class="service-dashboard-layout">
+            <aside class="service-sidebar">
+              <h3 data-service-label="categories">Service categories</h3>
+              <nav id="serviceCategories" class="service-filters" data-service-aria aria-label="Browse services"></nav>
+            </aside>
+            <section class="service-results" aria-labelledby="serviceResultsHeading">
+              <h3 id="serviceResultsHeading" data-service-label="browse">Browse services</h3>
+              <p id="serviceResultStatus" tabindex="-1" role="status"></p>
+              <div class="service-grid" id="serviceResults"></div>
+            </section>
+            <aside class="service-portal-shortcuts">
+              <h3 data-service-label="officialPortals">Government portals</h3>
+              <div id="serviceOfficialPortals"></div>
+            </aside>
+          </div>
+          <p class="service-disclaimer" data-service-label="disclaimer">This is informational guidance. Confirm current requirements with the competent authority.</p>
+        </div>
+      </div>
+      <div data-managed-articles="other" class="service-grid" hidden></div>
+      <article id="serviceDetail" hidden aria-labelledby="serviceDetailTitle"></article>
+    </section>
+
+    <section class="section contact-section portal-page" id="contact" data-page="contact">
+      <div class="reveal">
+        <span class="eyebrow" data-i18n="contactEyebrow">WE ARE HERE TO HELP</span>
+        <h2 data-i18n="contactTitle">Your feedback helps us grow.</h2>
+        <p data-i18n="contactSub">Send a question or suggestion about the portal.</p>
+      </div>
+      <form id="feedbackForm" class="feedback-form reveal">
+        <label><span data-i18n="labelName">Your name</span><input required maxlength="120" autocomplete="name" id="feedbackName"
+            placeholder="Enter your name" data-i18n-placeholder="placeholderName"></label>
+        <label><span data-i18n="labelMessage">Message</span><textarea required maxlength="4000" id="feedbackMessage" rows="4"
+            placeholder="Write your feedback" data-i18n-placeholder="placeholderMessage"></textarea></label>
+        <button type="submit" class="btn btn-primary" data-i18n="submitFeedback">Submit feedback</button>
+        <span id="feedbackStatus" class="small" role="status"></span>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <a class="brand footer-brand" href="#home" data-page-link="home">🌱 Krishi<span
+        class="brand-accent">Mitra</span></a>
+    <p data-i18n="footerTag">Enhancing User Experience in Agricultural Information Portals for Indian Farmers</p>
+    <span data-i18n="footerNote">Student project prototype • Not an official government website</span>
+  </footer>
+
+  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+  <!-- Right Slide-Over Crop Guide Drawer -->
+  <div class="crop-drawer-backdrop" id="cropDrawerBackdrop" aria-hidden="true">
+    <aside class="crop-drawer crop-guide" id="cropDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerCropName">
+      <div class="crop-detail-header drawer-header">
+        <div class="crop-detail-title">
+          <div class="crop-detail-badge" id="detailIcon" aria-hidden="true">🌾</div>
+          <div>
+            <span class="eyebrow" style="color: var(--lime-soft);" id="detailCategoryLabel">CEREAL CROP</span>
+            <h3 id="drawerCropName">Paddy</h3>
+            <p class="small" id="drawerCropLocation" hidden></p>
+            <div class="crop-detail-badges">
+              <span class="detail-pill" id="detailSeasonPill">Kharif</span>
+              <span class="detail-pill highlight" id="detailMarketPill">₹2,441–₹2,461/q</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="drawer-close" id="drawerCloseBtn" data-i18n-aria-label="guideClose" aria-label="Close crop guide">×</button>
+      </div>
+
+      <div class="crop-detail-tabs-wrap">
+        <div class="detail-tab-bar" id="detailTabBar" role="tablist" aria-label="Crop information sections">
+          <button type="button" class="detail-tab-btn active" data-tab="all" role="tab" aria-selected="true"
+            data-i18n="tabAll">All Details</button>
+          <button type="button" class="detail-tab-btn" data-tab="growing" role="tab" aria-selected="false"
+            data-i18n="tabGrowing">Season, Soil &amp; Varieties</button>
+          <button type="button" class="detail-tab-btn" data-tab="sowing" role="tab" aria-selected="false"
+            data-i18n="tabSowing">Sowing, NPK &amp; Irrigation</button>
+          <button type="button" class="detail-tab-btn" data-tab="harvest" role="tab" aria-selected="false"
+            data-i18n="tabHarvest">IPM, Harvest &amp; Market</button>
+          <span class="detail-tab-underline" id="detailTabUnderline"></span>
+        </div>
+      </div>
+
+      <div class="crop-detail-body drawer-body" id="cropDetailBody" role="tabpanel"></div>
+    </aside>
+  </div>
+
+  <!-- Right Slide-Over Scheme Details Drawer -->
+  <div class="crop-drawer-backdrop" id="schemeDrawerBackdrop" aria-hidden="true">
+    <aside class="crop-drawer crop-guide scheme-guide" id="schemeDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerSchemeTitle">
+      <div class="crop-detail-header drawer-header">
+        <div class="crop-detail-title">
+          <div class="crop-detail-badge" id="schemeDrawerIcon">🏦</div>
+          <div>
+            <span class="eyebrow" style="color: var(--lime-soft);" id="schemeDrawerPart">CENTRAL GOVT. SCHEME</span>
+            <h3 id="drawerSchemeTitle">PM-KISAN</h3>
+            <div class="crop-detail-badges">
+              <span class="detail-pill highlight" id="schemeDrawerBadge">₹6,000 / year</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="drawer-close" id="schemeDrawerCloseBtn"
+          aria-label="Close scheme details">×</button>
+      </div>
+
+      <div class="crop-detail-body drawer-body" id="schemeDetailBody"></div>
+    </aside>
+  </div>
+
+  <!-- Toast Popups (Login Success / Incorrect OTP / Status) -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Farmer WhatsApp OTP Login Modal -->
+  <div class="modal-backdrop" id="loginModal">
+    <div class="modal glass">
+      <button class="modal-close" id="loginClose" aria-label="Close modal">×</button>
+      <span class="eyebrow" data-i18n="modalEyebrow">WHATSAPP OTP VERIFICATION</span>
+      <h2 data-i18n="modalTitle">Farmer login</h2>
+      <p class="small" id="loginGateReason" data-i18n="modalSub">Enter your mobile number to receive a 4-digit OTP on
+        WhatsApp and unlock crop guides, insurance details, mandi rates, and your farm location.</p>
+
+      <form id="otpRequestForm">
+        <label>
+          <span data-i18n="labelPhone">Farmer Phone Number (WhatsApp)</span>
+          <div class="phone-input-group">
+            <span class="phone-prefix">+91</span>
+            <input id="farmerPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required
+              placeholder="10-digit mobile number" data-i18n-placeholder="placeholderPhone">
+          </div>
+        </label>
+        <button type="submit" class="btn btn-primary" id="sendOtpBtn" data-i18n="sendOtpBtn">Send OTP on
+          WhatsApp</button>
+      </form>
+
+      <form id="otpVerifyForm" class="is-hidden">
+        <div class="otp-sent-banner" id="otpSentBanner"></div>
+        <div class="otp-label-block">
+          <span class="otp-label-text" data-i18n="labelOtp">Enter 4-Digit WhatsApp OTP</span>
+          <div class="otp-square-group" id="otpSquareGroup" role="group" aria-label="4-digit OTP input boxes">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" autocomplete="one-time-code"
+              aria-label="OTP digit 1">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 2">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 3">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 4">
+          </div>
+          <input id="farmerOtp" type="hidden" value="">
+        </div>
+        <button type="submit" class="btn btn-primary" id="verifyOtpBtn" data-i18n="verifyOtpBtn">Verify OTP &amp;
+          Login</button>
+        <div class="otp-secondary-actions">
+          <button type="button" class="text-link-btn" id="resendOtpBtn" data-i18n="resendOtpBtn">Resend OTP</button>
+          <button type="button" class="text-link-btn" id="changePhoneBtn" data-i18n="changePhoneBtn">Change
+            Number</button>
+        </div>
+      </form>
+
+      <p id="loginError" class="error"></p>
+      <p class="small" data-i18n="modalWhatsAppNote">Uses Meta WhatsApp Business Cloud API via <code>server.js</code>
+        (with instant Demo OTP mode when API keys are not set).</p>
+    </div>
+  </div>
+
+  <!-- Designed Centered Location Permission & Weather Modal -->
+  <div class="modal-backdrop" id="locationModal">
+    <div class="modal glass location-modal">
+      <button class="modal-close" id="locModalClose" aria-label="Close location modal">×</button>
+      <div class="loc-modal-hero">
+        <div class="loc-modal-orb">📍</div>
+      </div>
+      <span class="eyebrow" data-i18n="locModalEyebrow">FARM LOCATION &amp; WEATHER</span>
+      <h2 data-i18n="locModalTitle">Allow your farm location</h2>
+      <p class="small" data-i18n="locModalSub">Allow your live GPS location so we can detect your area and update live weather forecasts automatically.</p>
+
+      <p class="small" data-i18n="farmGpsLookupNote">Your coordinates are used to look up your taluk, district and weather.</p>
+      <div class="loc-modal-status is-hidden" id="locModalStatus" role="status"></div>
+
+      <div class="loc-modal-actions">
+        <button type="button" class="btn btn-primary" id="allowLocationBtn" data-i18n="locModalAllowBtn">📍 Allow Live
+          GPS Location</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="pwaGuide" aria-labelledby="pwaGuideTitle">
+    <h2 id="pwaGuideTitle" data-pwa-copy="2">Install KrishiMitra</h2>
+    <p data-pwa-copy="3">On iPhone or iPad, use Safari’s Share menu to add KrishiMitra to the Home Screen.</p>
+    <p data-pwa-copy="4">On Android, open Chrome’s menu and choose Install app.</p>
+    <p data-pwa-copy="5">On desktop, look for the browser’s install option.</p>
+    <p id="pwaSecureNote" data-pwa-copy="6" hidden>Installation needs HTTPS or localhost.</p>
+    <p id="pwaLocalLink" hidden><a href="http://localhost:3001/">http://localhost:3001/</a></p>
+    <form method="dialog">
+      <button class="btn btn-primary" type="submit" data-pwa-copy="7">Close</button>
+    </form>
+  </dialog>
+  <div id="pwaUpdate" class="pwa-status" hidden>
+    <span role="status" data-pwa-copy="9">A KrishiMitra update is ready.</span>
+    <button id="pwaApplyUpdate" class="btn btn-primary" type="button" data-pwa-copy="10">Reload to update</button>
+  </div>
+  <div id="pwaSuccess" class="pwa-status" role="status" hidden>
+    <span data-pwa-copy="11">KrishiMitra was installed successfully.</span>
+  </div>
+  <aside id="pwaOffline" class="pwa-status" role="status" data-pwa-copy="8" hidden>You're offline.</aside>
+
+  <script src="data-i18n.js"></script>
+  <script src="data-schemes.js"></script>
+  <script src="farmer-services.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>

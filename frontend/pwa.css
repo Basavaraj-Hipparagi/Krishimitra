@@ -1,0 +1,134 @@
+#pwaInstall[hidden], #pwaSuccess[hidden], #pwaOffline[hidden], #pwaUpdate[hidden], #pwaSecureNote[hidden] {
+  display: none;
+}
+/* The dock floats above the homepage without reserving layout space. */
+.pwa-float {
+  position: fixed;
+  z-index: 34;
+  right: max(clamp(.75rem, 3vw, 2.5rem), env(safe-area-inset-right));
+  bottom: max(clamp(.35rem, 1vw, .75rem), calc(env(safe-area-inset-bottom) + .25rem));
+  max-width: calc(100vw - 2rem);
+}
+body:has(#pwaOffline:not([hidden]), #pwaUpdate:not([hidden])) .pwa-float {
+  bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
+}
+body:has(.back-to-top.show) .pwa-float { bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.25rem)); }
+.pwa-float[hidden],
+body:has(#pwaOffline:not([hidden])):has(#pwaUpdate:not([hidden])) .pwa-float { display: none; }
+.pwa-install-action {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  max-width: 100%;
+  min-height: 46px;
+  padding: .35rem .8rem .35rem .4rem;
+  border: 1px solid #aaf4cb;
+  border-radius: 1.15rem;
+  background: linear-gradient(120deg, rgba(17, 75, 64, .93), rgba(13, 46, 54, .9) 62%, rgba(36, 66, 43, .94));
+  color: #f6fff9;
+  box-shadow: 0 .55rem 1.5rem #06271e77, inset 0 1px 0 #ffffff42;
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  cursor: pointer;
+  font: inherit;
+  font-size: .94rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+  animation: pwa-float 5s ease-in-out infinite;
+  transition: background-color .2s ease, box-shadow .2s ease, scale .2s ease;
+}
+.pwa-install-action::before,
+.pwa-install-action::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.pwa-install-action::before {
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(118deg, #bdffe22d, transparent 36%, transparent 68%, #e5fc9d25);
+}
+.pwa-install-action::after {
+  inset: -1px;
+  box-shadow: 0 0 1.1rem .12rem #62f8bf78, 0 0 2rem #86fadc52;
+  animation: pwa-glow 4s ease-in-out infinite alternate;
+}
+.pwa-install-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #caffd580;
+  border-radius: .65rem;
+  background: linear-gradient(145deg, #d9ffa5, #75e5c1 74%);
+  color: #10392e;
+  box-shadow: inset 0 1px #f6ffdf, 0 2px 12px #70f5bd45;
+}
+.pwa-install-icon svg { width: 1.15rem; height: 1.15rem; }
+.pwa-install-label { position: relative; }
+.pwa-install-action:focus-visible {
+  outline: 3px solid #f5ffb2;
+  outline-offset: 4px;
+  animation-play-state: paused;
+}
+@media (hover: hover) {
+  .pwa-install-action:hover {
+    scale: 1.04;
+    animation-play-state: paused;
+    box-shadow: 0 .65rem 1.8rem #06271e88, inset 0 1px #ffffff6b, 0 0 1.4rem #68ffb970;
+  }
+}
+.pwa-install-action:active { scale: .97; }
+.pwa-install-action:disabled { cursor: wait; animation-play-state: paused; }
+@keyframes pwa-float {
+  50% { transform: translateY(-4px); }
+}
+@keyframes pwa-glow {
+  from { opacity: .28; }
+  to { opacity: .82; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwa-install-action, .pwa-install-action::after { animation: none; transition: none; }
+  .pwa-install-action:hover, .pwa-install-action:active { scale: 1; }
+}
+@media (forced-colors: active) {
+  .pwa-install-action, .pwa-install-icon { border: 1px solid ButtonText; }
+  .pwa-install-action:focus-visible { outline-color: Highlight; }
+}
+#pwaGuide {
+  box-sizing: border-box;
+  width: min(34rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #b5d0b9;
+  border-radius: 1rem;
+  color: #143c2a;
+  background: #f6faf5;
+}
+#pwaGuide::backdrop { background: rgb(8 30 20 / 65%); }
+#pwaGuide p { margin: .9rem 0; }
+.pwa-status {
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 100;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  border-radius: .75rem;
+  background: #163d2c;
+  color: white;
+  padding: .65rem 1rem;
+  line-height: 1.4;
+  box-shadow: 0 .4rem 1.3rem rgb(0 0 0 / 20%);
+}
+#pwaUpdate:not([hidden]) + #pwaOffline:not([hidden]) { bottom: max(5.5rem, calc(env(safe-area-inset-bottom) + 4.5rem)); }
+#pwaApplyUpdate { margin-inline-start: .5rem; min-height: 44px; }
+
+#pwaSuccess { bottom: max(1rem, calc(env(safe-area-inset-bottom) + .5rem)); }
