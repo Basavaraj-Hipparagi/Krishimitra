@@ -14,8 +14,8 @@ function requiredText(value, label, max = 12000) {
   return value.trim();
 }
 
-function openAdminContent(directory) {
-  const db = new DatabaseSync(path.join(directory, ".portal-content.sqlite"));
+function openAdminContent(directory, dataDirectory = directory) {
+  const db = new DatabaseSync(path.join(dataDirectory, ".portal-content.sqlite"));
   db.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'districts'").get()) {
     db.exec(fs.readFileSync(path.join(directory, "crop-data.sql"), "utf8"));

@@ -45,6 +45,10 @@ function normalizeDistrict(value) {
   })[key] || key;
 }
 
+function cleanTalukName(value) {
+  return value?.trim().replace(/\s+(?:taluk[au]?|tehsil|sub[ -]?district)\s*$/i, "").trim() || null;
+}
+
 function matchFarmLocation(address, districts) {
   if (address.country_code !== "in" || !/karnataka/i.test(address.state || "")) return null;
   function findDistrict(name) {
@@ -54,10 +58,10 @@ function matchFarmLocation(address, districts) {
   const district = areas.map(findDistrict).find(Boolean);
   if (!district) return null;
   const markedTaluk = Object.values(address).find(value =>
-    typeof value === "string" && /\b(?:taluk(?:a)?|tehsil|subdistrict)\b/i.test(value));
+    typeof value === "string" && /\b(?:taluk[au]?|tehsil|sub[ -]?district)\b/i.test(value));
   const taluk = address.taluk || address.tehsil || address.subdistrict || address.sub_district || markedTaluk ||
     [address.county, address.district, address.state_district].find(value => value && !findDistrict(value));
-  return { id: district.id, taluk: taluk?.replace(/\s+(?:taluk(?:a)?|tehsil|subdistrict)\s*$/i, "").trim() || null };
+  return { id: district.id, taluk: cleanTalukName(taluk) };
 }
 
 function visibleFarmRegion() {
@@ -85,14 +89,31 @@ async function translateFarmRegion() {
   }
 }
 
+function publicContentText(value, language = currentLang) {
+  const translations = window.KRISHI_PUBLIC_TRANSLATIONS?.[language];
+  return translations && Object.hasOwn(translations, value) ? translations[value] : value;
+}
+
+function districtDisplayName(region, language = currentLang) {
+  const districtName = region.district.name;
+  return window.KRISHI_DISTRICT_BY_NAME?.[language]?.[normalizeDistrict(districtName)] || districtName;
+}
+
 function farmLocationLine(region) {
-  return `${t("farmTaluk")}: ${region.taluk || t("farmTalukUnknown")} · ${t("farmDistrict")}: ${(window.KRISHI_DISTRICT_NAMES?.[currentLang]?.[region.id - 1] || region.district.name)}`;
+  const districtName = region.district.name;
+  const localizedDistrict = districtDisplayName(region);
+  const taluk = cleanTalukName(region.taluk);
+  const talukKey = normalizeDistrict(taluk);
+  const localizedTaluk = talukKey && talukKey === normalizeDistrict(districtName) ? localizedDistrict
+    : taluk && (window.KRISHI_DISTRICT_BY_NAME?.[currentLang]?.[talukKey] || localMarketText(taluk, null));
+  return `${t("farmTaluk")}: ${localizedTaluk || t("farmTalukUnknown")} · ${t("farmDistrict")}: ${localizedDistrict}`;
 }
 
 let activeOtpPhone = "";
 let fallbackDemoOtp = null;
 let pendingProtectedAction = null;
 let activePage = "home";
+let locationFailureKey = null;
 
 // Live Admin Overrides (from 1563.html via localStorage + /api/portal-data)
 let portalOverrides = {
@@ -197,6 +218,7 @@ async function syncOverridesFromServer() {
     const changed = publishedRevision !== data.revision;
     if (changed) {
       publishedRevision = data.revision;
+      if (catalogRegion && catalogRegion.revision !== publishedRevision) void loadCropCatalog(true);
       publishedArticles = Array.isArray(data.articles) ? data.articles : [];
       renderPublishedArticles();
       const ov = data.overrides || {};
@@ -221,7 +243,7 @@ async function syncOverridesFromServer() {
     renderMandiSection();
     if (updatedDistrict) void fetchLiveMandiRates();
     if (isDrawerOpen) {
-      if (getAllCropsForLang(currentLang).some(crop => crop.id === selectedCropId)) renderCropDetail(false);
+      if (findGuideCrop(selectedCropId)) renderCropDetail(false);
       else closeCropDrawer();
     }
     if (isSchemeDrawerOpen) renderSchemeDetail(false);
@@ -244,7 +266,7 @@ function showToast(message, type = "info") {
   toast.innerHTML = `
     <span class="toast-ico" aria-hidden="true">${icons[type] || icons.info}</span>
     <span>${escapeHtml(message)}</span>
-    <button type="button" class="toast-close" aria-label="Dismiss notification">×</button>
+    <button type="button" class="toast-close" aria-label="${escapeHtml(t("ariaDismiss"))}">×</button>
   `;
   const dismiss = () => {
     toast.classList.add("toast-exit");
@@ -294,13 +316,40 @@ function positionUnderline(barId, underlineId) {
 }
 
 /* ==================== FARMER AUTH, PAGE SLIDE & LOCATION ==================== */
-function switchPortalPage(pageName, forceAnimate = true) {
+function pageFromHash() {
+  const page = location.hash.slice(1);
+  return document.getElementById(page)?.dataset.page === page ? page : "home";
+}
+
+function setPortalHistory(page, depth = 0) {
+  history.replaceState({ krishiPage: page, krishiDepth: depth }, "", "#" + page);
+}
+
+function pushGuideHistory(type, id) {
+  const page = type === "crop" ? "crops" : type === "scheme" ? "schemes" : "farmerServices";
+  if (activePage !== page) switchPortalPage(page);
+  const state = history.state;
+  const guide = { ...state, krishiGuide: { type, id } };
+  if (state.krishiGuide) history.replaceState(guide, "", "#" + page);
+  else history.pushState({ ...guide, krishiDepth: state.krishiDepth + 1 }, "", "#" + page);
+}
+
+function switchPortalPage(pageName, forceAnimate = true, recordHistory = true) {
   if (!isLoggedIn()) return;
   const pages = document.querySelectorAll(".portal-page");
   const target = Array.from(pages).find(p => p.dataset.page === pageName) || pages[0];
   if (!target) return;
 
-  activePage = target.dataset.page;
+  const nextPage = target.dataset.page;
+  if (recordHistory && nextPage !== activePage) {
+    if (!history.state?.krishiPage) setPortalHistory(activePage);
+    history.pushState({ krishiPage: nextPage, krishiDepth: history.state.krishiDepth + 1 }, "", "#" + nextPage);
+    closeCropDrawer(true);
+    closeSchemeDrawer(true);
+    window.FarmerServices?.closeGuide();
+  }
+  activePage = nextPage;
+  document.getElementById("portalBack").hidden = activePage === "home";
   pages.forEach(p => {
     p.classList.remove("active-page");
     if (p === target) {
@@ -347,13 +396,14 @@ function updateAuthUI() {
     if (farmerSession.locationText) {
       document.getElementById("farmerLocLabel").textContent = farmerSession.locationText;
     }
-    switchPortalPage(activePage, false);
+    switchPortalPage(activePage, false, false);
   } else {
     document.getElementById("profileDropdown")?.classList.add("is-hidden");
     document.getElementById("profileMenuBtn")?.setAttribute("aria-expanded", "false");
     isInsuranceExpanded = false;
     document.querySelectorAll(".portal-page").forEach(p => p.classList.remove("active-page"));
     document.getElementById("home")?.classList.add("active-page");
+    document.getElementById("portalBack").hidden = true;
   }
 
   updateInsuranceGateUI();
@@ -473,7 +523,7 @@ async function requestWhatsAppOtp(phone10) {
       fallbackDemoOtp = String(Math.floor(1000 + Math.random() * 9000));
       showOtpVerifyStep(`+91 ${phone10}`, fallbackDemoOtp);
     } else {
-      errEl.textContent = err.message || t("invalidPhoneMsg");
+      errEl.textContent = currentLang === "en" ? err.message || t("otpDeliveryError") : t("otpDeliveryError");
     }
   } finally {
     sendBtn.disabled = false;
@@ -518,7 +568,7 @@ async function verifyWhatsAppOtp(otpValue) {
     }
     completeFarmerLogin(data.phone, data.token);
   } catch (err) {
-    const msg = err.message || t("invalidOtpToast") || t("invalidOtpMsg");
+    const msg = currentLang === "en" ? err.message || t("invalidOtpMsg") : t("invalidOtpMsg");
     errEl.textContent = msg;
     shakeOtpSquares();
     showToast(t("invalidOtpToast") || msg, "error");
@@ -528,6 +578,9 @@ async function verifyWhatsAppOtp(otpValue) {
 }
 
 function completeFarmerLogin(phoneDisplay, token) {
+  activePage = "home";
+  locationFailureKey = null;
+  setPortalHistory("home");
   farmerSession = {
     phone: phoneDisplay,
     token,
@@ -555,7 +608,7 @@ function completeFarmerLogin(phoneDisplay, token) {
     pendingProtectedAction = null;
     if (action.type === "crop") {
       switchPortalPage("crops");
-      if (getAllCropsForLang(currentLang).some(crop => crop.id === action.id)) openCropDrawer(action.id);
+      if (findGuideCrop(action.id)) openCropDrawer(action.id);
     } else if (action.type === "scheme") {
       switchPortalPage("schemes");
       openSchemeDrawer(action.id);
@@ -574,6 +627,8 @@ function completeFarmerLogin(phoneDisplay, token) {
 }
 
 function logoutFarmer() {
+  resetMandiSearch();
+  locationFailureKey = null;
   farmerSession = null;
   mandiLiveData = null;
   sessionStorage.removeItem("krishiFarmerSession");
@@ -583,9 +638,10 @@ function logoutFarmer() {
     mandiPollTimer = null;
   }
   closeLocationModal();
-  if (isDrawerOpen) closeCropDrawer();
-  if (isSchemeDrawerOpen) closeSchemeDrawer();
+  closeCropDrawer(true);
+  closeSchemeDrawer(true);
   activePage = "home";
+  setPortalHistory("home");
   updateAuthUI();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -594,13 +650,17 @@ function showSavedFarmLocation() {
   const session = farmerSession;
   if (!session) return;
   if (usesCropDatabase && !session.region) {
-    openLocationModal();
+    openLocationModal(locationFailureKey ? locationFailureMessage(locationFailureKey) : "", Boolean(locationFailureKey));
     return;
   }
   if (Number.isFinite(session.lat) && Number.isFinite(session.lon)) {
     return fetchWeatherByCoords(session.lat, session.lon, session.locationText);
   }
   openLocationModal();
+}
+
+function locationFailureMessage(key) {
+  return `${t(key)} ${t("turnOnGps")}`;
 }
 
 async function detectAndShowFarmerLocation(fromModal = false) {
@@ -617,18 +677,22 @@ async function detectAndShowFarmerLocation(fromModal = false) {
     status.classList.toggle("is-error", isError);
   }
 
-  function showFailure(message, state) {
+  function showFailure(key, state) {
+    locationFailureKey = key;
+    const message = locationFailureMessage(key);
     if (label) label.textContent = session?.region || Number.isFinite(session?.lat) ? session.locationText : message;
     locationState = state;
     updateDynamicStatuses();
     showStatus(message, true);
+    if (!fromModal) showToast(message, "error");
   }
 
   if (!window.isSecureContext || !navigator.geolocation) {
-    showFailure(t("farmGpsSecure"), "unsupported");
+    showFailure("farmGpsSecure", "unsupported");
     return;
   }
 
+  locationFailureKey = null;
   showStatus(t("detectingLoc"), false);
   if (button) button.disabled = true;
   try {
@@ -673,6 +737,7 @@ async function detectAndShowFarmerLocation(fromModal = false) {
     if (farmerSession !== session || request !== locationRequest) return;
 
     if (isDrawerOpen) closeCropDrawer();
+    if (session.region?.id !== match.id) resetMandiSearch();
     session.region = { ...data, id: match.id, taluk: match.taluk, source: "gps" };
     saveLocation(farmLocationLine(session.region));
     renderCropCards();
@@ -684,13 +749,52 @@ async function detectAndShowFarmerLocation(fromModal = false) {
   } catch (error) {
     if (farmerSession !== session || request !== locationRequest) return;
     const messages = { 1: "farmGpsDenied", 2: "farmGpsUnavailable", 3: "farmGpsTimeout" };
-    showFailure(t(messages[error?.code] || (error.message === "farmOutside" ? "farmOutside" : "farmLookupFailed")),
+    showFailure(messages[error?.code] || (error.message === "farmOutside" ? "farmOutside" : "farmLookupFailed"),
       error?.code === 1 ? "denied" : "unavailable");
   } finally {
     if (button) button.disabled = false;
   }
 }
-function getAllCropsForLang(langCode) {
+let catalogRegion = null;
+let catalogRequest = null;
+let catalogFailed = false;
+
+function loadCropCatalog(refresh = false) {
+  if (!usesCropDatabase || catalogRegion && !refresh) return Promise.resolve();
+  if (catalogRequest) return catalogRequest;
+  catalogFailed = false;
+  catalogRequest = fetch("/api/crops", { signal: AbortSignal.timeout(8000) })
+    .then(async response => {
+      if (!response.ok) throw new Error("Crop catalog unavailable");
+      const data = await response.json();
+      if (!Array.isArray(data.crops)) throw new Error("Invalid crop catalog");
+      catalogRegion = { crops: data.crops.map(crop => ({ ...crop, listing: crop.name })), revision: data.revision };
+    })
+    .catch(() => { catalogFailed = true; })
+    .finally(() => {
+      catalogRequest = null;
+      if (searchQuery) renderCropCards();
+      if (isDrawerOpen) renderCropDetail(false);
+    });
+  return catalogRequest;
+}
+
+function catalogCrops() {
+  return catalogRegion ? getAllCropsForLang(currentLang, catalogRegion) : [];
+}
+
+function findGuideCrop(id) {
+  return getAllCropsForLang(currentLang).find(crop => crop.id === id) || catalogCrops().find(crop => crop.id === id);
+}
+
+function cropSearchKeys(crop) {
+  const names = window.KRISHI_REGIONAL_NAMES?.[crop.id] || {};
+  const data = catalogRegion?.crops.find(item => item.id === crop.id);
+  return [crop.id.replace(/-/g, " "), crop.cropName, data?.name, ...Object.values(names)]
+    .filter(Boolean).map(name => name.normalize("NFKC").toLowerCase().trim());
+}
+
+function getAllCropsForLang(langCode, region = visibleFarmRegion()) {
   const dict = I18N[langCode] || I18N.en;
   const cropEdits = portalOverrides.cropEdits || {};
   const builtIn = PDF_CROPS.map(crop => {
@@ -762,7 +866,6 @@ function getAllCropsForLang(langCode) {
   } catch (_) {
     legacyCustom = [];
   }
-  const region = visibleFarmRegion();
   if (!region || !Array.isArray(region.crops)) {
     return usesCropDatabase && isLoggedIn() ? [] : [...builtIn, ...adminCustom, ...legacyCustom];
   }
@@ -776,15 +879,18 @@ function getAllCropsForLang(langCode) {
     const categoryLabel = category === "cereals" ? dict.catCereals
       : category === "pulses-oilseeds" ? dict.catPulses : dict.catCash;
     const edit = cropEdits[id];
-    const localized = managedCategory == null && !region.translated && langCode !== "en" ? PDF_CROPS.find(crop => crop.id === id)?.[langCode] : null;
-    const fields = managedCategory == null ? { ...guide, ...localized, ...edit?.fields } : guide || {};
+    const localized = managedCategory == null && langCode !== "en" ? PDF_CROPS.find(crop => crop.id === id)?.[langCode] : null;
+    const translatedGuide = Object.fromEntries(Object.entries(guide || {}).map(([key, value]) =>
+      [key, key === "cropName" ? value : publicContentText(value, langCode)]));
+    const fields = managedCategory == null ? { ...translatedGuide, ...localized, ...edit?.fields } : translatedGuide;
     return {
       ...fields,
       id,
       icon: base?.icon || "🌱",
       category: managedCategory == null ? edit?.category || category : category,
       categoryLabel,
-      cropName: managedCategory == null ? edit?.fields?.cropName || localized?.cropName || window.KRISHI_REGIONAL_NAMES?.[id]?.[langCode] || guide?.cropName || name : guide?.cropName || name,
+      cropName: (langCode !== "en" && (localized?.cropName || window.KRISHI_REGIONAL_NAMES?.[id]?.[langCode]))
+        || (managedCategory == null && edit?.fields?.cropName) || guide?.cropName || name,
       subtitle: localized?.subtitle || (langCode === "en" ? listing : ""),
       seasonShort: fields.seasonShort || fields.suitableSeason || "—",
       yieldShort: fields.yieldShort || fields.expectedYield || "—",
@@ -795,47 +901,58 @@ function getAllCropsForLang(langCode) {
 }
 
 function getFilteredCrops() {
-  const crops = getAllCropsForLang(currentLang);
-  return crops.filter(crop => {
-    const matchesCat = activeCategory === "all" || crop.category === activeCategory;
-    if (!matchesCat) return false;
-    if (!searchQuery) return true;
-    const raw = PDF_CROPS.find(p => p.id === crop.id);
-    const enFields = raw ? Object.values(raw.en).join(" ") : "";
-    const haystack = [
-      crop.cropName,
-      crop.subtitle,
-      crop.suitableSeason,
-      crop.bestSoil,
-      crop.bestVarieties,
-      crop.marketValue,
-      enFields
-    ].join(" ").toLowerCase();
-    return haystack.includes(searchQuery);
+  const local = getAllCropsForLang(currentLang);
+  return local.filter(crop => activeCategory === "all" || crop.category === activeCategory);
+}
+
+function searchedCrops() {
+  const pool = new Map(catalogCrops().map(crop => [crop.id, crop]));
+  for (const crop of getAllCropsForLang(currentLang)) pool.set(crop.id, crop);
+  const query = searchQuery.normalize("NFKC");
+  return [...pool.values()].filter(crop => {
+    const haystack = [crop.subtitle, crop.suitableSeason, crop.bestSoil, crop.bestVarieties,
+      crop.marketValue, ...cropSearchKeys(crop)]
+      .filter(Boolean).join(" ").normalize("NFKC").toLowerCase();
+    return haystack.includes(query);
   });
 }
 
 function renderCropCards() {
   const grid = document.getElementById("cropCards");
   if (!grid) return;
-  const filtered = getFilteredCrops();
   const region = visibleFarmRegion();
   const summary = document.getElementById("regionalCropSummary");
   const needsRegion = usesCropDatabase && isLoggedIn() && !Array.isArray(region?.crops);
   document.getElementById("cropGpsPrompt").hidden = !needsRegion;
   summary.hidden = !region;
-  if (region) summary.textContent = `${farmLocationLine(region)} · ${t("farmSoils")}: ${region.district.soil}`;
-  if (needsRegion) {
-    grid.textContent = "";
+  if (region) {
+    const heading = t("farmMajorCrops").replace("{district}", districtDisplayName(region));
+    summary.textContent = `${farmLocationLine(region)} · ${heading}:`;
+  }
+  if (needsRegion) grid.replaceChildren();
+  else renderCropCardGrid(grid, getFilteredCrops());
+
+  const panel = document.getElementById("cropSearchPanel");
+  const results = document.getElementById("cropSearchResults");
+  const status = document.getElementById("cropSearchStatus");
+  panel.hidden = !searchQuery;
+  status.textContent = searchQuery && (catalogRequest || catalogFailed)
+    ? t(catalogRequest ? "cropSearchLoading" : "cropSearchError") : "";
+  if (!searchQuery) {
+    results.replaceChildren();
     return;
   }
+  const matches = searchedCrops();
+  if (!matches.length && (catalogRequest || catalogFailed)) results.replaceChildren();
+  else renderCropCardGrid(results, matches);
+}
 
-  if (filtered.length === 0) {
-    grid.innerHTML = `<div class="empty-state"><strong>${escapeHtml(t("noCropsTitle"))}</strong><p class="small" style="margin-top:6px;">${escapeHtml(t("noCropsHint"))}</p></div>`;
+function renderCropCardGrid(grid, filtered) {
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state"><strong>${escapeHtml(t("noCropsTitle"))}</strong><p class="small">${escapeHtml(t("noCropsHint"))}</p></div>`;
     return;
   }
-
-  if (!isDrawerOpen && !filtered.some(c => c.id === selectedCropId)) {
+  if (grid.id === "cropCards" && !isDrawerOpen && !filtered.some(c => c.id === selectedCropId)) {
     selectedCropId = filtered[0].id;
   }
 
@@ -904,8 +1021,7 @@ function buildSpecCard(icon, label, value, extraClass = "") {
 }
 
 function renderCropDetail(animateSlide = false) {
-  const crops = getAllCropsForLang(currentLang);
-  const crop = crops.find(c => c.id === selectedCropId);
+  const crop = findGuideCrop(selectedCropId);
   if (!crop) return;
 
   const labels = t("specLabels");
@@ -915,8 +1031,9 @@ function renderCropDetail(animateSlide = false) {
   document.getElementById("drawerCropName").textContent = crop.cropName;
   const region = farmerSession?.region;
   const location = document.getElementById("drawerCropLocation");
-  location.hidden = !region;
-  if (region) location.textContent = farmLocationLine(region);
+  const isLocal = region?.crops?.some(item => item.id === crop.id);
+  location.hidden = !isLocal && !catalogRegion?.crops.some(item => item.id === crop.id);
+  location.textContent = isLocal ? farmLocationLine(region) : t("cropSearchAnyLocation");
   const season = document.getElementById("detailSeasonPill");
   season.hidden = crop.hasGuide === false || !crop.seasonShort;
   season.textContent = crop.seasonShort || "";
@@ -968,16 +1085,17 @@ function renderCropDetail(animateSlide = false) {
   positionUnderline("detailTabBar", "detailTabUnderline");
 }
 
-function openCropDrawer(cropId) {
+function openCropDrawer(cropId, fromHistory = false) {
   if (!isLoggedIn()) {
     openFarmerLoginModal("loginReasonGuide", { type: "crop", id: cropId });
     return;
   }
-  if (!getAllCropsForLang(currentLang).some(crop => crop.id === cropId)) {
+  if (!findGuideCrop(cropId)) {
     switchPortalPage("crops");
     return;
   }
-  if (isSchemeDrawerOpen) closeSchemeDrawer();
+  if (!fromHistory) pushGuideHistory("crop", cropId);
+  closeSchemeDrawer(true);
   selectedCropId = cropId;
   activeDetailTab = "all";
   document.querySelectorAll("#detailTabBar [data-tab]").forEach(tab => {
@@ -997,15 +1115,19 @@ function openCropDrawer(cropId) {
   requestAnimationFrame(() => positionUnderline("detailTabBar", "detailTabUnderline"));
 }
 
-function closeCropDrawer() {
+function closeCropDrawer(fromHistory = false) {
   if (!isDrawerOpen) return;
+  if (fromHistory !== true && history.state?.krishiGuide?.type === "crop") {
+    history.back();
+    return;
+  }
   isDrawerOpen = false;
   const backdrop = document.getElementById("cropDrawerBackdrop");
   backdrop.classList.remove("open");
   backdrop.setAttribute("aria-hidden", "true");
   document.body.classList.remove("drawer-open");
   renderCropCards();
-  const card = document.querySelector(`#cropCards [data-crop-id="${CSS.escape(selectedCropId)}"]`);
+  const card = document.querySelector(`#cropSearchResults [data-crop-id="${CSS.escape(selectedCropId)}"]`) || document.querySelector(`#cropCards [data-crop-id="${CSS.escape(selectedCropId)}"]`);
   card?.focus({ preventScroll: true });
 }
 
@@ -1145,12 +1267,13 @@ function renderSchemeDetail(animateSlide = false) {
   body.scrollTop = 0;
 }
 
-function openSchemeDrawer(schemeId) {
+function openSchemeDrawer(schemeId, fromHistory = false) {
   if (!isLoggedIn()) {
     openFarmerLoginModal("loginReasonGuide", { type: "scheme", id: schemeId });
     return;
   }
-  if (isDrawerOpen) closeCropDrawer();
+  if (!fromHistory) pushGuideHistory("scheme", schemeId);
+  closeCropDrawer(true);
   selectedSchemeId = schemeId;
   isSchemeDrawerOpen = true;
   renderSchemeDetail(true);
@@ -1161,7 +1284,12 @@ function openSchemeDrawer(schemeId) {
   document.body.classList.add("drawer-open");
 }
 
-function closeSchemeDrawer() {
+function closeSchemeDrawer(fromHistory = false) {
+  if (!isSchemeDrawerOpen) return;
+  if (fromHistory !== true && history.state?.krishiGuide?.type === "scheme") {
+    history.back();
+    return;
+  }
   isSchemeDrawerOpen = false;
   const backdrop = document.getElementById("schemeDrawerBackdrop");
   backdrop.classList.remove("open");
@@ -1229,32 +1357,33 @@ function renderInsurance() {
   document.getElementById("insTabClaims").textContent = ins.tabs.claims;
 
   const body = document.getElementById("insurancePanelBody");
+  const calculatorUrl = activeInsuranceTab === "samrakshane"
+    ? "https://www.samrakshane.karnataka.gov.in/" : "https://pmfby.gov.in/premiumCalculator";
+  const insuranceTabHeader = heading => `
+    <div class="insurance-tab-header">
+      <h3 class="insurance-sub-heading">${escapeHtml(heading)}</h3>
+      <a class="insurance-calculator-link" href="${calculatorUrl}">
+        <span class="calculator-icon" aria-hidden="true"></span>
+        <span>${escapeHtml(t("insuranceCalculator"))}</span>
+        <span class="calculator-arrow" aria-hidden="true">↗</span>
+      </a>
+    </div>`;
   let html = "";
 
   if (activeInsuranceTab === "pmfby") {
     const icons = ["🎯", "✅", "🛡️", "💰", "📄", "📝", "📅", "🌐", "📞"];
     html = `
       <div class="tab-panel-animate">
-        <h3 class="insurance-sub-heading">${escapeHtml(ins.pmfbyHeading)}</h3>
+        ${insuranceTabHeader(ins.pmfbyHeading)}
         <div class="spec-grid">
           ${ins.pmfbyRows.map((r, i) => buildSpecCard(icons[i] || "📌", r.label, r.value, i === 3 ? "market-highlight" : "")).join("")}
         </div>
-        <h3 class="insurance-sub-heading spaced">${escapeHtml(ins.premiumTitle)}</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr>${ins.premiumHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
-            <tbody>
-              ${ins.premiumRows.map(row => `<tr><td><strong>${escapeHtml(row[0])}</strong></td><td><span class="tag">${escapeHtml(row[1])}</span></td><td>${escapeHtml(row[2])}</td></tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-        <p class="small" style="margin-top:10px;">${escapeHtml(ins.premiumNote)}</p>
       </div>
     `;
   } else if (activeInsuranceTab === "rwbcis") {
     html = `
       <div class="tab-panel-animate">
-        <h3 class="insurance-sub-heading">${escapeHtml(ins.rwbcisHeading)}</h3>
+        ${insuranceTabHeader(ins.rwbcisHeading)}
         <div class="insurance-lead-box">${escapeHtml(ins.rwbcisBody)}</div>
         <div class="spec-grid">
           ${ins.rwbcisHighlights.map(h => buildSpecCard(h.icon, h.label, h.value)).join("")}
@@ -1265,7 +1394,7 @@ function renderInsurance() {
     const icons = ["🏛️", "🛡️", "✅", "💰", "📄", "📝", "📅", "🌐", "📞"];
     html = `
       <div class="tab-panel-animate">
-        <h3 class="insurance-sub-heading">${escapeHtml(ins.samrakshaneHeading)}</h3>
+        ${insuranceTabHeader(ins.samrakshaneHeading)}
         <div class="spec-grid">
           ${ins.samrakshaneRows.map((r, i) => buildSpecCard(icons[i] || "📌", r.label, r.value, i === 3 ? "market-highlight" : "")).join("")}
         </div>
@@ -1320,22 +1449,31 @@ function getWeatherCondition(code) {
   return { icon: entry.icon, text: entry[currentLang] || entry.en };
 }
 
+function displayLocale() {
+  return `${currentLang}-IN-u-nu-latn`;
+}
+
 function renderWeatherCard() {
   if (!lastWeatherData) return;
   const { place, temp, humidity, wind, rain, code, isFallback } = lastWeatherData;
+  const locale = displayLocale();
+  const unit = (value, name, fraction = 0) => Number.isFinite(value)
+    ? new Intl.NumberFormat(locale, { style: "unit", unit: name, maximumFractionDigits: fraction }).format(value)
+    : "—";
+  const temperature = unit(temp, "celsius");
   const cond = getWeatherCondition(code);
 
-  document.getElementById("weatherIcon").textContent = cond.icon;
-  document.getElementById("weatherPlace").textContent = place;
-  document.getElementById("weatherTemp").textContent = `${Math.round(temp)}°C`;
-  document.getElementById("weatherDesc").textContent = isFallback ? cond.text : `${cond.text} • ${t("weatherUpdated")}`;
-  document.getElementById("weatherHumidityVal").textContent = `${Math.round(humidity)}%`;
-  document.getElementById("weatherWindVal").textContent = `${Math.round(wind)} km/h`;
-  document.getElementById("weatherRainVal").textContent = `${Number(rain).toFixed(1)} mm`;
+  document.getElementById("weatherIcon").textContent = isFallback ? "—" : cond.icon;
+  document.getElementById("weatherPlace").textContent = farmerSession?.region ? farmLocationLine(farmerSession.region) : place;
+  document.getElementById("weatherTemp").textContent = temperature;
+  document.getElementById("weatherDesc").textContent = isFallback ? t("weatherUnavailable") : `${cond.text} • ${t("weatherUpdated")}`;
+  document.getElementById("weatherHumidityVal").textContent = Number.isFinite(humidity) ? new Intl.NumberFormat(locale, { style: "percent" }).format(humidity / 100) : "—";
+  document.getElementById("weatherWindVal").textContent = unit(wind, "kilometer-per-hour");
+  document.getElementById("weatherRainVal").textContent = unit(rain, "millimeter", 1);
 
   const miniWeather = document.getElementById("farmerLocWeather");
   if (miniWeather) {
-    miniWeather.textContent = `${cond.icon} ${Math.round(temp)}°C • ${cond.text}`;
+    miniWeather.textContent = isFallback ? t("weatherUnavailable") : `${cond.icon} ${temperature} • ${cond.text}`;
   }
 
   let tip = t("weatherTipMild");
@@ -1344,7 +1482,7 @@ function renderWeatherCard() {
   } else if (temp >= 31) {
     tip = t("weatherTipHot");
   }
-  document.getElementById("weatherAdvisory").textContent = `${t("weatherAdvisoryPrefix")} ${tip}`;
+  document.getElementById("weatherAdvisory").textContent = isFallback ? "" : `${t("weatherAdvisoryPrefix")} ${tip}`;
 }
 
 async function fetchWeatherByCoords(lat, lon, label) {
@@ -1372,7 +1510,7 @@ async function fetchWeatherByCoords(lat, lon, label) {
     updateDynamicStatuses();
   } catch (_) {
     if (request !== weatherRequest) return;
-    lastWeatherData = { place: label, temp: 27, humidity: 62, wind: 11, rain: 0, code: 2, isFallback: true };
+    lastWeatherData = { place: label, isFallback: true };
     locationState = "offline";
     renderWeatherCard();
     updateDynamicStatuses();
@@ -1425,6 +1563,171 @@ const TOBACCO_AUCTION = {
   source: "https://mysoremirror.com/hunsur-farmers-to-stage-dharna-from-december-15-over-tobacco-price-crash/"
 };
 
+// PIB prices are in rupees per quintal. Grade-specific prices share the same notification.
+const KHARIF_MSP = {
+  paddy: [2441, 2461, "mandiPaddyGrades"], jowar: [4023, 4073, "mandiJowarGrades"],
+  bajra: [2900], ragi: [5205], maize: [2410], "red-gram": [8450],
+  "green-gram": [8780], "black-gram": [8200], groundnut: [7517],
+  sunflower: [8343], soybean: [5708, null, "mandiYellowSoybean"],
+  cotton: [8267, 8667, "mandiCottonGrades"]
+};
+const RABI_MSP = {
+  wheat: [2585, 2610], "bengal-gram": [5875, 5958], safflower: [6540, 7215]
+};
+
+function mandiReference(cropId, today) {
+  if (cropId === "sugarcane") {
+    return today >= SUGARCANE_FRP.starts && today <= SUGARCANE_FRP.ends ? SUGARCANE_FRP : null;
+  }
+  if (cropId === "tobacco") return today >= TOBACCO_AUCTION.reportedOn ? TOBACCO_AUCTION : null;
+  if (cropId === "coconut" && today.startsWith("2026-")) {
+    return { amount: 12027, high: 12500, season: "2026", grades: ["mandiCopraMilling", "mandiCopraBall"],
+      source: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2203006&lang=2&reg=3" };
+  }
+  if (Object.hasOwn(KHARIF_MSP, cropId) && today >= "2026-10-01" && today <= "2027-09-30") {
+    const [amount, high, grade] = KHARIF_MSP[cropId];
+    return { amount, high, season: `${t("mandiKharif")} 2026–27`, grades: grade ? [grade] : [],
+      source: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2260618&lang=1&reg=48" };
+  }
+  if (Object.hasOwn(RABI_MSP, cropId) && today >= "2026-04-01" && today <= "2028-03-31") {
+    const next = today >= "2027-04-01";
+    return { amount: RABI_MSP[cropId][Number(next)], season: `${t("mandiRabi")} ${next ? "2027–28" : "2026–27"}`, grades: [],
+      source: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2316941&lang=1&reg=48" };
+  }
+  return null;
+}
+
+function localMarketText(value, region = farmerSession?.region) {
+  if (!value || currentLang === "en") return value || "";
+  const words = window.KRISHI_MANDI_TERMS?.[currentLang] || {};
+  const place = window.KRISHI_DISTRICT_BY_NAME?.[currentLang]?.[normalizeDistrict(value)];
+  if (place) return place;
+  const district = region?.district?.name;
+  if (district && normalizeDistrict(value) === normalizeDistrict(district)) {
+    return districtDisplayName(region);
+  }
+  // Keep unrecognized place names and cultivar codes exactly as the provider reports them.
+  return String(value).replace(/[A-Za-z]+/g, word => Object.hasOwn(words, word.toLowerCase()) ? words[word.toLowerCase()] : word);
+}
+
+function mandiDisplayFormats() {
+  const locale = displayLocale();
+  const number = new Intl.NumberFormat(locale);
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "Asia/Kolkata" });
+  return {
+    price: value => number.format(value),
+    marketDate: value => date.format(new Date(value + "T00:00:00Z")),
+    updatedAt: value => new Date(value).toLocaleString(locale, { timeZone: "Asia/Kolkata" })
+  };
+}
+
+function mandiReferenceDetails(reference, price, marketDate) {
+    const tobacco = reference === TOBACCO_AUCTION;
+    const frp = reference === SUGARCANE_FRP;
+    const label = tobacco ? t("mandiTobaccoReference") : frp
+      ? t("mandiFrpLabel").replace("{season}", reference.season) : `${t("mandiGovernmentMsp")} · ${reference.season}`;
+    const detail = tobacco
+      ? t("mandiTobaccoReported").replace("{price}", price(reference.amount / 100)).replace("{date}", marketDate(reference.reportedOn))
+      : frp ? t("mandiFrpRecovery").replace("{recovery}", reference.recovery) : reference.grades.map(t).join(" / ");
+    return `<a href="${reference.source}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>${detail ? " · " + escapeHtml(detail) : ""}`;
+}
+
+let mandiSearchState = null;
+let mandiSearchRequest = null;
+
+function renderMandiSearch() {
+  const status = document.getElementById("mandiSearchStatus");
+  const board = document.getElementById("mandiSearchResults");
+  document.getElementById("mandiSearchPanel").hidden = !mandiSearchState;
+  if (!mandiSearchState) {
+    status.textContent = "";
+    board.replaceChildren();
+    return;
+  }
+  const { key, quotes, cropId, cropName, showReference, sourceUrl } = mandiSearchState;
+  const displayCrop = cropId ? catalogCrops().find(crop => crop.id === cropId)?.cropName || cropName : cropName;
+  status.textContent = t(key);
+  const { price, marketDate } = mandiDisplayFormats();
+  const unit = escapeHtml(t("mandiUnitQuintal"));
+  if (quotes?.length) {
+    board.innerHTML = quotes.map(quote => `<article class="mandi-rate-card">
+      <h3>${escapeHtml(localMarketText(displayCrop || quote.commodity))}</h3>
+      <div class="mandi-rate-price-box"><div class="mandi-rate-price">
+        <span class="mandi-currency">₹</span><span class="mandi-num">${price(quote.modal)}</span><span class="mandi-unit">${unit}</span>
+      </div></div>
+      <div class="mandi-rate-meta"><strong>${escapeHtml([quote.market, quote.district, quote.state].filter(Boolean).map(value => localMarketText(value)).join(" · "))}</strong>
+      <small>${escapeHtml(localMarketText(quote.variety))}</small>
+      ${quote.arrivalDate ? `<time datetime="${escapeHtml(quote.arrivalDate)}">${escapeHtml(marketDate(quote.arrivalDate))}</time>` : ""}</div>
+    </article>`).join("");
+    if (sourceUrl === "https://mandi-api.onrender.com/v1/prices") {
+      const link = document.createElement("a");
+      link.href = sourceUrl + "?commodity=" + encodeURIComponent(quotes[0].commodity);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Mandi Price API";
+      status.append(" · ", link);
+    }
+    return;
+  }
+  const reference = showReference && mandiReference(cropId, new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }));
+  board.innerHTML = reference ? `<article class="mandi-rate-card">
+    <h4>${escapeHtml(displayCrop || cropId)}</h4>
+    <div class="mandi-rate-price-box mandi-frp-reference">
+      <div class="mandi-rate-sub">${mandiReferenceDetails(reference, price, marketDate)}</div>
+      <strong>₹${price(reference.amount)}${reference.high ? "–₹" + price(reference.high) : ""} ${unit}</strong>
+    </div>
+  </article>` : "";
+}
+
+function resetMandiSearch() {
+  mandiSearchRequest?.abort();
+  mandiSearchState = null;
+  renderMandiSearch();
+}
+
+async function searchMandiPrices(query) {
+  mandiSearchRequest?.abort();
+  const districtId = farmerSession?.region?.id;
+  if (!districtId) {
+    mandiSearchState = { key: "mandiSearchNeedsGps" };
+    renderMandiSearch();
+    return;
+  }
+  const request = new AbortController();
+  mandiSearchRequest = request;
+  mandiSearchState = { key: "mandiSearchLoading" };
+  renderMandiSearch();
+  await loadCropCatalog();
+  if (request.signal.aborted) return;
+  const normalize = value => value.normalize("NFKC").toLowerCase().trim();
+  const crop = catalogCrops().find(item => cropSearchKeys(item).some(key => key === normalize(query) ||
+    key.split("(")[0].trim() === normalize(query)));
+  const cropId = crop?.id;
+  const cropName = crop?.cropName;
+  try {
+    const params = new URLSearchParams({ q: query, district: districtId, ...(cropId ? { crop: cropId } : {}) });
+    const response = await fetch("/api/mandi-search?" + params, {
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(42000)])
+    });
+    if (!response.ok) throw new Error("Mandi search failed");
+    const result = await response.json();
+    if (request.signal.aborted || farmerSession?.region?.id !== districtId) return;
+    if (result.districtId !== districtId || !Array.isArray(result.quotes)) throw new Error("Unexpected district");
+    const quoteStatus = result.source === "reference" ? "mandiSearchReference"
+      : result.scope === "karnataka" ? "mandiSearchKarnataka"
+      : result.scope === "other" ? "mandiSearchOther"
+      : result.source === "saved" ? "mandiSearchSaved" : "mandiSearchFound";
+    mandiSearchState = {
+      key: result.quotes.length ? quoteStatus : "mandiSearchEmpty",
+      quotes: result.quotes, cropId, cropName, showReference: !result.quotes.length, sourceUrl: result.sourceUrl
+    };
+  } catch {
+    if (request.signal.aborted) return;
+    mandiSearchState = { key: "mandiSearchError", cropId, cropName, showReference: true };
+  }
+  renderMandiSearch();
+}
+
 function renderMandiSection() {
   const board = document.getElementById("mandiCardsGrid");
   const tableWrap = document.getElementById("mandiTableWrap");
@@ -1438,30 +1741,24 @@ function renderMandiSection() {
   };
 
   document.getElementById("mandiLocation").textContent = region ? farmLocationLine(region) : "";
-  document.getElementById("mandiPublicSource").hidden = data?.provider !== "public-mandi-api";
   document.getElementById("mandiGpsBtn").hidden = Boolean(regionId);
   document.getElementById("syncMandiBtn").hidden = !regionId;
   const status = document.getElementById("mandiSyncSourceLabel");
   status.textContent = t(regionId ? statusKeys[data?.source] || "mandiLocalLoading" : "mandiLocalNeedsGps");
   const updated = document.getElementById("mandiLastUpdated");
+  const { price, marketDate, updatedAt } = mandiDisplayFormats();
   updated.textContent = data?.updatedAt
-    ? `${t("mandiLastUpdatedPrefix")} ${new Date(data.updatedAt).toLocaleString(currentLang + "-IN")}` : "";
+    ? `${t("mandiLastUpdatedPrefix")} ${updatedAt(data.updatedAt)}` : "";
 
   const districtCrops = regionId ? getAllCropsForLang(currentLang) : [];
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const frp = today >= SUGARCANE_FRP.starts && today <= SUGARCANE_FRP.ends ? SUGARCANE_FRP : null;
   const items = districtCrops
     .filter(crop => mandiCategory === "all" || crop.category === mandiCategory)
     .map(crop => {
       const quote = data?.rates?.[crop.id];
-      const reference = !quote && ({
-        sugarcane: frp,
-        tobacco: today >= TOBACCO_AUCTION.reportedOn ? TOBACCO_AUCTION : null
-      })[crop.id];
+      const reference = !quote ? mandiReference(crop.id, today) : null;
       return { crop, quote, reference };
     });
-  const locale = currentLang + "-IN";
-  const price = value => new Intl.NumberFormat(locale).format(value);
   const quotedCount = districtCrops.filter(crop => data?.rates?.[crop.id]).length;
   const coverage = document.getElementById("mandiCoverage");
   coverage.textContent = data
@@ -1470,24 +1767,20 @@ function renderMandiSection() {
   items.sort((a, b) => {
     const alphabetic = a.crop.cropName.localeCompare(b.crop.cropName, currentLang);
     if (mandiSort === "az") return alphabetic;
-    if (!a.quote || !b.quote) return Number(Boolean(b.quote)) - Number(Boolean(a.quote)) || alphabetic;
-    const difference = a.quote.modal - b.quote.modal;
+    const first = a.quote?.modal ?? a.reference?.amount;
+    const second = b.quote?.modal ?? b.reference?.amount;
+    if (first == null || second == null) return Number(second != null) - Number(first != null) || alphabetic;
+    const difference = first - second;
     return (mandiSort === "low" ? difference : -difference) || alphabetic;
   });
 
   const unit = escapeHtml(t("mandiUnitQuintal"));
-  const marketDate = value => new Date(value + "T00:00:00Z").toLocaleDateString(locale, { dateStyle: "medium", timeZone: "UTC" });
   const missingLabel = escapeHtml(t(!data ? "mandiLocalLoading" :
     data.source === "unavailable" || data.source === "cached" ? "mandiLocalUnavailable" : "mandiLocalNoQuote"));
 
-  const referenceDetails = reference => {
-    const tobacco = reference === TOBACCO_AUCTION;
-    const label = tobacco ? t("mandiTobaccoReference") : t("mandiFrpLabel").replace("{season}", reference.season);
-    const detail = tobacco
-      ? t("mandiTobaccoReported").replace("{price}", price(reference.amount / 100)).replace("{date}", marketDate(reference.reportedOn))
-      : t("mandiFrpRecovery").replace("{recovery}", reference.recovery);
-    return `<a href="${reference.source}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a> · ${escapeHtml(detail)}`;
-  };
+  const missingReference = data ? `${missingLabel} · ${escapeHtml(t("mandiNoGovernmentPrice"))}` : missingLabel;
+  const referencePrice = reference => price(reference.amount) + (reference.high ? "–₹" + price(reference.high) : "");
+
   board.innerHTML = items.map(({ crop, quote, reference }) => {
     const range = quote && quote.min != null && quote.max != null
       ? `<div class="mandi-rate-sub">${escapeHtml(t("mandiLocalRange"))} ₹${price(quote.min)}–₹${price(quote.max)} ${unit}</div>` : "";
@@ -1496,7 +1789,7 @@ function renderMandiSection() {
         <div class="mandi-rate-head">
           <div class="mandi-rate-title">
             <div class="mandi-rate-icon" aria-hidden="true">${escapeHtml(crop.icon)}</div>
-            <div><h3>${escapeHtml(crop.cropName)}</h3><small>${escapeHtml(quote?.variety || crop.categoryLabel)}</small></div>
+            <div><h3>${escapeHtml(window.KRISHI_REGIONAL_NAMES?.[crop.id]?.[currentLang] || crop.cropName)}</h3><small>${escapeHtml(localMarketText(quote?.variety, region) || crop.categoryLabel)}</small></div>
           </div>
         </div>
         ${quote ? `
@@ -1505,26 +1798,26 @@ function renderMandiSection() {
             ${range}
           </div>
           <div class="mandi-rate-meta">
-            <div><strong>${escapeHtml(quote.market)}</strong></div>
+            <div><strong>${escapeHtml(localMarketText(quote.market, region))}</strong></div>
             <time datetime="${escapeHtml(quote.arrivalDate)}">${escapeHtml(marketDate(quote.arrivalDate))}</time>
           </div>` : reference ? `
           <div class="mandi-rate-price-box mandi-frp-reference">
-            <div class="mandi-rate-sub">${referenceDetails(reference)}</div>
-            <div class="mandi-rate-price"><span class="mandi-currency">₹</span><span class="mandi-num">${price(reference.amount)}</span><span class="mandi-unit">${unit}</span></div>
+            <div class="mandi-rate-sub">${mandiReferenceDetails(reference, price, marketDate)}</div>
+            <div class="mandi-rate-price"><span class="mandi-currency">₹</span><span class="mandi-num">${referencePrice(reference)}</span><span class="mandi-unit">${unit}</span></div>
           </div>
           <p class="mandi-rate-meta">${missingLabel}</p>` : `
-          <p class="mandi-rate-price-box mandi-rate-missing">${missingLabel}</p>`}
+          <p class="mandi-rate-price-box mandi-rate-missing">${missingReference}</p>`}
       </article>`;
   }).join("");
 
   table.innerHTML = items.map(({ crop, quote, reference }) => `
     <tr>
-      <td><strong>${escapeHtml(crop.cropName)}</strong></td>
-      <td>${escapeHtml(quote?.market || "—")}</td>
-      <td>${escapeHtml(quote?.variety || "—")}</td>
+      <td><strong>${escapeHtml(window.KRISHI_REGIONAL_NAMES?.[crop.id]?.[currentLang] || crop.cropName)}</strong></td>
+      <td>${escapeHtml(localMarketText(quote?.market, region) || "—")}</td>
+      <td>${escapeHtml(localMarketText(quote?.variety, region) || "—")}</td>
       <td>${quote ? `<span class="mandi-table-price">₹${price(quote.modal)}</span> ${unit}` : reference
-        ? `<span class="mandi-table-price">₹${price(reference.amount)}</span> ${unit}<br><small>${referenceDetails(reference)}<br>${missingLabel}</small>`
-        : missingLabel}</td>
+        ? `<span class="mandi-table-price">₹${referencePrice(reference)}</span> ${unit}<br><small>${mandiReferenceDetails(reference, price, marketDate)}<br>${missingLabel}</small>`
+        : missingReference}</td>
       <td>${(quote?.arrivalDate || reference?.reportedOn) ? escapeHtml(marketDate(quote?.arrivalDate || reference.reportedOn)) : "—"}</td>
     </tr>`).join("");
 
@@ -1552,9 +1845,9 @@ function updateDynamicStatuses() {
       unsupported: "locationUnsupported",
       requesting: "weatherFetching",
       received: "locationReceived",
-      denied: "locationDenied",
-      unavailable: "locationDenied",
-      offline: "weatherOfflineFallback"
+      denied: "turnOnGps",
+      unavailable: "turnOnGps",
+      offline: "weatherUnavailable"
     };
     locStatus.textContent = t(map[locationState] || "locationNotReq");
   }
@@ -1568,12 +1861,19 @@ function updateDynamicStatuses() {
 function applyLanguage(langCode) {
   currentLang = I18N[langCode] ? langCode : "en";
   document.documentElement.lang = currentLang;
+  document.title = t("portalTitle");
   window.FarmerServices?.setLanguage(currentLang);
   renderPublishedArticles();
   void translateFarmRegion();
   if (farmerSession?.region) {
     farmerSession.locationText = farmLocationLine(farmerSession.region);
     document.getElementById("farmerLocLabel").textContent = farmerSession.locationText;
+  } else if (locationFailureKey) {
+    document.getElementById("farmerLocLabel").textContent = locationFailureMessage(locationFailureKey);
+  }
+  if (locationFailureKey) {
+    const status = document.getElementById("locModalStatus");
+    if (status.classList.contains("is-error")) status.textContent = locationFailureMessage(locationFailureKey);
   }
 
   document.querySelectorAll("[data-i18n]").forEach(el => {
@@ -1595,6 +1895,7 @@ function applyLanguage(langCode) {
   renderInsurance();
   updateInsuranceGateUI();
   renderMandiSection();
+  renderMandiSearch();
   if (isDrawerOpen) renderCropDetail(false);
   if (isSchemeDrawerOpen) renderSchemeDetail(false);
   updateDynamicStatuses();
@@ -1610,6 +1911,7 @@ function openMobileNav() {
   drawer?.setAttribute("aria-hidden", "false");
   backdrop?.classList.add("open");
   backdrop?.setAttribute("aria-hidden", "false");
+  document.getElementById("menuToggle")?.setAttribute("aria-expanded", "true");
 }
 
 function closeMobileNav() {
@@ -1619,6 +1921,7 @@ function closeMobileNav() {
   drawer?.setAttribute("aria-hidden", "true");
   backdrop?.classList.remove("open");
   backdrop?.setAttribute("aria-hidden", "true");
+  document.getElementById("menuToggle")?.setAttribute("aria-expanded", "false");
 }
 
 function closeProfileDropdown() {
@@ -1643,6 +1946,35 @@ document.querySelectorAll("[data-page-link]").forEach(link => {
       switchPortalPage(pageName, true);
     }
   });
+});
+
+document.addEventListener("krishi-service-open", event => pushGuideHistory("service", event.detail));
+document.addEventListener("krishi-service-back", () => {
+  if (history.state?.krishiGuide?.type === "service") history.back();
+  else window.FarmerServices?.closeGuide(true);
+});
+
+window.addEventListener("popstate", event => {
+  if (!isLoggedIn()) return;
+  closeMobileNav();
+  closeProfileDropdown();
+  closeCropDrawer(true);
+  closeSchemeDrawer(true);
+  window.FarmerServices?.closeGuide(true);
+  switchPortalPage(event.state?.krishiPage || pageFromHash(), false, false);
+  const guide = event.state?.krishiGuide;
+  if (guide?.type === "crop") openCropDrawer(guide.id, true);
+  if (guide?.type === "scheme") openSchemeDrawer(guide.id, true);
+  if (guide?.type === "service") window.FarmerServices?.openGuide(guide.id);
+});
+
+document.getElementById("portalBack")?.addEventListener("click", () => {
+  closeMobileNav();
+  if (history.state?.krishiDepth > 0) history.back();
+  else {
+    setPortalHistory("home");
+    switchPortalPage("home", true, false);
+  }
 });
 
 /* Farmer Auth Modal, Profile Dropdown, OTP Square Boxes, Location Modal & Logout */
@@ -1793,7 +2125,18 @@ cropCatBar?.querySelectorAll(".tab-btn").forEach(btn => {
 
 document.getElementById("cropSearch")?.addEventListener("input", e => {
   searchQuery = e.target.value.trim().toLowerCase();
+  if (searchQuery) void loadCropCatalog();
   renderCropCards();
+});
+
+document.getElementById("mandiSearchForm")?.addEventListener("submit", event => {
+  event.preventDefault();
+  const query = document.getElementById("mandiSearch").value.trim();
+  if (query) void searchMandiPrices(query);
+});
+document.getElementById("mandiSearch")?.addEventListener("input", event => {
+  if (event.target.value.trim()) return;
+  resetMandiSearch();
 });
 
 /* Crop Detail Inner Tabs */
@@ -1885,7 +2228,14 @@ document.getElementById("syncMandiBtn")?.addEventListener("click", () => fetchLi
 
 /* Language Selector */
 const langSelect = document.getElementById("language");
-langSelect?.addEventListener("change", () => applyLanguage(langSelect.value));
+try {
+  const savedLanguage = localStorage.getItem("krishiLanguage");
+  if (langSelect && Object.hasOwn(I18N, savedLanguage)) langSelect.value = savedLanguage;
+} catch {}
+langSelect?.addEventListener("change", () => {
+  try { localStorage.setItem("krishiLanguage", langSelect.value); } catch {}
+  applyLanguage(langSelect.value);
+});
 
 /* Mobile Left Slide-In Menu */
 document.getElementById("menuToggle")?.addEventListener("click", openMobileNav);
@@ -2015,6 +2365,13 @@ try {
   farmerSession = null;
 }
 
+if (isLoggedIn()) {
+  activePage = pageFromHash();
+  if (!history.state?.krishiPage) {
+    setPortalHistory("home");
+    if (activePage !== "home") history.pushState({ krishiDepth: 1, krishiPage: activePage }, "", "#" + activePage);
+  }
+}
 applyLanguage(langSelect ? langSelect.value : "en");
 updateAuthUI();
 onScrollUpdate();

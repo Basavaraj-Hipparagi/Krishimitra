@@ -118,15 +118,46 @@
     #managedFields fieldset > div { display: grid; grid-template-columns: minmax(7rem, 1fr) 2fr; gap: .6rem; align-items: center; margin-block: .4rem; }
     #managedFields fieldset input[type=text] { min-width: 0; }
     #managedFields textarea { resize: vertical; }
+    .admin1563-body { background: #f1f6ef; }
+    .admin-site-header { display: flex; align-items: center; justify-content: space-between; gap: .85rem; padding: .85rem max(1rem, calc((100% - 1320px) / 2)); background: #102f25; color: #ecfbef; }
+    .admin-site-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .8rem; }
+    .admin-wordmark { color: #fff; text-decoration: none; font-weight: 800; font-size: 1.15rem; }
+    .admin-site-header .btn { color: #ecfbef; border-color: #bfe2ca; white-space: nowrap; }
+    .admin-site-nav { position: sticky; top: 0; z-index: 10; background: #fbfdf9; border-bottom: 1px solid #d4e3d5; }
+    .admin-site-nav details { max-width: 1360px; padding: .55rem 1rem; margin: auto; }
+    .admin-site-nav summary { display: none; }
+    .admin-site-links { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .admin-site-links a { padding: .5rem .7rem; border-radius: .55rem; color: #194435; font-size: .88rem; font-weight: 700; text-decoration: none; }
+    .admin-site-links a:hover, .admin-site-links a.active { background: #dceddd; color: #133b2b; }
+    .admin1563-body .admin-main { max-width: 1360px; margin: auto; padding: clamp(.8rem, 3vw, 2rem); min-width: 0; }
+    .admin1563-body .admin-top { flex-wrap: wrap; padding: 1.2rem; border-radius: 1rem; background: #e4f0e5; }
+    .admin1563-body .admin-panel { min-width: 0; overflow-wrap: anywhere; }
+    .admin1563-body .admin-panel select, .admin1563-body input { max-width: 100%; min-width: 0; }
+    .admin1563-body .admin-list { min-width: 0; }
+    #feedbackList { display: grid; gap: .65rem; }
+    #feedbackList li { background: #f3f8f3; border-radius: .65rem; padding: .75rem; }
+    #feedbackList time { display: block; margin-block: .15rem .45rem; }
+    @media (max-width: 760px) {
+      .admin-site-nav summary { display: list-item; cursor: pointer; padding: .45rem .3rem; font-weight: 750; }
+      #adminActiveSection { margin-inline-start: .5rem; color: #426458; font-weight: 600; }
+      .admin-site-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 45vh; overflow: auto; }
+      .admin1563-body .admin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+      #managedFields fieldset > div { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) { .admin1563-section.active { animation: none; } }
   </style>
 </head>
-<body class="admin-body">
+<body class="admin-body admin1563-body">
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <div class="admin-layout">
-    <aside class="sidebar">
-      <h2>🌱 KrishiMitra</h2>
-      <p class="small" style="color:#b7cbb9;margin-top:4px;">ADMIN PANEL • 1563</p>
+  <header class="admin-site-header">
+    <div><a class="admin-wordmark" href="/1563">🌱 KrishiMitra</a><span>Admin Panel</span></div>
+    <a class="btn btn-outline btn-sm" href="/">View portal ↗</a>
+  </header>
+  <nav class="admin-site-nav" aria-label="Admin navigation">
+    <details id="adminMenu" open>
+      <summary>Sections <span id="adminActiveSection">Overview &amp; Sync</span></summary>
+      <div class="admin-site-links">
       <a class="active" href="#overview" data-admin-tab="overview">▦ Overview &amp; Sync</a>
       <a href="#district-records" data-admin-tab="managed" data-managed-kind="district">District-wise Information</a>
       <a href="#crop-records" data-admin-tab="managed" data-managed-kind="crop">Crop Details</a>
@@ -138,8 +169,9 @@
       <a href="#insurance" data-admin-tab="insurance">🛡️ Insurance &amp; Claims</a>
       <a href="#mandi" data-admin-tab="mandi">📈 Mandi Rates</a>
       <a href="#feedback" data-admin-tab="feedback">✉️ Farmer Feedback</a>
-      <a href="index.html">↩ View Live Portal</a>
-    </aside>
+      </div>
+    </details>
+  </nav>
 
     <main class="admin-main">
       <div class="admin-top">
@@ -164,7 +196,7 @@
       <!-- 1. OVERVIEW -->
       <section class="admin-panel admin1563-section active" data-section="overview">
         <h3>Admin Control Overview</h3>
-        <p class="small">Changes are saved both to your browser storage and the backend API (<code>/api/portal-data</code> → <code>portal-overrides.json</code>) so updates appear immediately across tabs and page reloads.</p>
+        <p class="small">Changes are saved in SQLite and served through the portal API.</p>
         <ul class="admin-list">
           <li><strong>Crops Editor:</strong> Modify any existing crop's 13 cultivation fields (season, soil, climate, seed rate, varieties, NPK, irrigation, IPM, harvest, yield, market value) or add new crops.</li>
           <li><strong>Schemes Editor:</strong> Update Central &amp; Karnataka farmer schemes or publish new schemes with full eligibility, documents, and helpline links.</li>
@@ -366,7 +398,6 @@
         <ul class="admin-list" id="feedbackList"></ul>
       </section>
     </main>
-  </div>
 
   <script src="data-i18n.js"></script>
   <script src="data-schemes.js"></script>

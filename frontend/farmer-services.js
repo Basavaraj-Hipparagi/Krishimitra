@@ -19,7 +19,14 @@
   const feedback = root.querySelector("#serviceCatalogFeedback");
   const catalogStatus = root.querySelector("#serviceCatalogStatus");
   const retry = root.querySelector("#serviceCatalogRetry");
-  const stopWords = new Set("a an the i my me to in on is was was i want need for can how apply please has had of do what where with after then".split(" "));
+  const stopWords = new Set("a an the i my me to in on is was want need for can how apply please has had of do what where with after then it".split(" "));
+  const categoryKeywords = {
+    survey: ["survey", "surveys", "surveying", "land measurement", "ಸರ್ವೆ", "ಸಮೀಕ್ಷೆ", "ಭೂಮಾಪನ", "ಸರ್ವೇ", "सर्वे", "सर्वेक्षण", "भूमापन", "जमीन मोजणी"],
+    records: ["land records", "rtc", "pahani"],
+    taluk: ["tahsildar", "tehsildar", "taluk office"],
+    ac: ["assistant commissioner", "ac office"],
+    checklist: ["document", "documents", "document checklist", "checklist", "ದಾಖಲೆ", "दस्तावेज़", "कागदपत्र"]
+  };
   let language = "en";
   let category = "all";
   let query = "";
@@ -73,23 +80,53 @@
     return value.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
   }
 
+  function localizedReference(text) {
+    const translations = window.KRISHI_PUBLIC_TRANSLATIONS?.[language];
+    return translations && Object.hasOwn(translations, text) ? translations[text] : text;
+  }
+
   function localized(service) {
     const translation = locale().services?.[service.id];
-    return translation ? { ...service, ...translation, when: "", keywords: [...service.keywords, ...translation.keywords] } : service;
+    return translation ? { ...service, ...translation, when: localizedReference(service.when), keywords: [...service.keywords, ...translation.keywords] } : service;
+  }
+
+  function searchTokens(value) {
+    return normalize(value).split(" ").filter(word => word && !stopWords.has(word));
+  }
+
+  function matchStrength(query, fields) {
+    const words = new Set(fields.flatMap(value => typeof value === "string" ? searchTokens(value) : []));
+    return query.reduce((score, word) => {
+      if (words.has(word)) return score + 2;
+      if (word.length >= 4 && [...words].some(candidate => candidate.startsWith(word))) return score + 1;
+      return score;
+    }, 0);
+  }
+
+  function categoryLabels(key) {
+    return [ui(key), locales.en.ui[key], ...(categoryKeywords[key] || [])];
   }
 
   function rank(search) {
-    const phrase = normalize(search);
-    const words = phrase.split(" ").filter(word => word.length > 1 && !stopWords.has(word));
-    return data.services.map(localized).map(service => {
-      const keywords = [service.title, ...service.keywords].map(normalize);
-      const joined = new Set(keywords.join(" ").split(" "));
-      const score = keywords.reduce((best, keyword) => {
-        if (phrase === keyword) return Math.max(best, 14);
-        return keyword && phrase.includes(keyword) ? Math.max(best, keyword.includes(" ") ? 8 : 3) : best;
-      }, 0) + words.filter(word => joined.has(word)).length;
+    const query = [...new Set(searchTokens(search))];
+    if (!query.length) return [];
+    return data.services.map(raw => {
+      const service = localized(raw);
+      const group = serviceGroup(service);
+      const source = data.groups[raw.group];
+      const categoryFields = categoryLabels(service.category);
+      const main = [service.title, raw.title, ...service.keywords, ...categoryFields];
+      const support = [service.description, raw.description, service.when, raw.when,
+        service.question, raw.question, service.answer, raw.answer,
+        ui(service.office + "Office"), locales.en.ui[service.office + "Office"],
+        ...(group?.documents || []), ...(group?.steps || []), group?.warning,
+        ...(source?.documents || []), ...(source?.steps || []), source?.warning];
+      const categoryMatch = categoryFields.some(label => searchTokens(label).join(" ") === query.join(" "));
+      const titleMatch = [service.title, raw.title].some(title => searchTokens(title).join(" ") === query.join(" "));
+      const score = (categoryMatch ? 25 : 0) + (titleMatch ? 20 : 0) +
+        4 * matchStrength(query, main) + matchStrength(query, support);
       return { service, score };
-    }).filter(item => item.score >= 2).sort((a, b) => b.score - a.score);
+    }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
   }
 
   function applyLabels() {
@@ -107,11 +144,12 @@
       </button>`).join("");
     const candidates = query ? rank(query).map(item => item.service) : data.services.map(localized);
     const cards = candidates.filter(service => category === "all" || service.category === category);
-    const includeChecklist = !query && (category === "all" || category === "checklist");
+    const checklistMatch = query && matchStrength(searchTokens(query), categoryLabels("checklist")) > 0;
+    const includeChecklist = (!query || checklistMatch) && (category === "all" || category === "checklist");
     const entries = includeChecklist ? [...cards, { id: "checklist", category: "checklist", title: ui("checklist"), description: ui("checkIntro") }] : cards;
 
     status.textContent = query && !entries.length ? ui("noResults")
-      : query ? `${ui("results")} (${new Intl.NumberFormat(language).format(entries.length)})` : "";
+      : query ? `${ui("results")} (${new Intl.NumberFormat(language, { numberingSystem: "latn" }).format(entries.length)})` : "";
     results.innerHTML = entries.map(service => `
       <article class="service-card" data-service-category="${service.category}">
         <span class="service-card-icon" aria-hidden="true">${icons[service.category]}</span>
@@ -134,11 +172,11 @@
   function referenceBlocks(blocks) {
     return blocks.map(block => {
       if (!Array.isArray(block)) {
-        return `<p>${escape(block).replace(/https:\/\/[^\s<)]+/g, url => `<a href="${url}" rel="noopener noreferrer">${url}</a>`)}</p>`;
+        return `<p>${escape(localizedReference(block)).replace(/https:\/\/[^\s<)]+/g, url => `<a href="${url}" rel="noopener noreferrer">${url}</a>`)}</p>`;
       }
       const [headings, ...rows] = block;
-      return `<div class="service-table"><table><thead><tr>${headings.map(text => `<th scope="col">${escape(text)}</th>`).join("")}</tr></thead>
-        <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${escape(label)}</th><td>${escape(value)}</td></tr>`).join("")}</tbody>
+      return `<div class="service-table"><table><thead><tr>${headings.map(text => `<th scope="col">${escape(localizedReference(text))}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${escape(localizedReference(label))}</th><td>${escape(localizedReference(value))}</td></tr>`).join("")}</tbody>
       </table></div>`;
     }).join("");
   }
@@ -150,7 +188,7 @@
   function governmentLinks(keys) {
     return `<ul class="service-links">${keys.map(key => {
       const [label, href] = data.links[key];
-      return `<li><a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(locale().linkLabels?.[key] || label)} <span aria-hidden="true">↗</span></a></li>`;
+      return `<li><a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${escape(locale().linkLabels?.[key] || localizedReference(label))} <span aria-hidden="true">↗</span></a></li>`;
     }).join("")}</ul>`;
   }
 
@@ -163,8 +201,8 @@
       panel(ui("checkRecords"), `<dl class="service-records">${records.map(([label, value]) =>
         `<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join("")}</dl>`) +
       panel(ui("links"), governmentLinks([...data.officialPortalIds, "surveySource", "landAct"])) +
-      panel(ui("checkFull"), `<p>${escape(ui("checkFullNote"))}</p><div lang="en">${data.source.map(section =>
-        panel(section.title, referenceBlocks(section.blocks))).join("")}</div>`);
+      panel(ui("checkFull"), `<p>${escape(ui("checkFullNote"))}</p><div>${data.source.map(section =>
+        panel(localizedReference(section.title), referenceBlocks(section.blocks))).join("")}</div>`);
   }
 
   function serviceGroup(service) {
@@ -209,7 +247,7 @@
       </div>
       ${service ? serviceDetail(service) : checklistDetail()}
       <p class="service-disclaimer">${escape(ui("disclaimer"))}</p>
-      <p class="service-date">${escape(ui("date"))} <time datetime="${data.checked}">${new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(new Date(data.checked))}</time></p>`;
+      <p class="service-date">${escape(ui("date"))} <time datetime="${data.checked}">${new Intl.DateTimeFormat(language, { numberingSystem: "latn", dateStyle: "long", timeZone: "UTC" }).format(new Date(data.checked))}</time></p>`;
   }
 
   function openGuide(id, triggerId = "") {
@@ -228,19 +266,15 @@
     category = "all";
     query = input.value.trim();
     renderDashboard();
-    const matches = rank(query);
-    if (matches.length === 1 || (matches.length > 1 && matches[0].score >= 8 && matches[0].score - matches[1].score >= 3)) {
-      openGuide(matches[0].service.id, "service-card-" + matches[0].service.id);
-    } else if (query) {
-      status.focus({ preventScroll: true });
-    }
+    if (query) status.focus({ preventScroll: true });
   });
 
   input.addEventListener("input", () => {
-    if (!input.value.trim() && query) {
-      query = "";
-      renderDashboard();
-    }
+    const next = input.value.trim();
+    if (!data || next === query) return;
+    query = next;
+    category = "all";
+    renderDashboard();
   });
 
   filters.addEventListener("click", event => {
@@ -255,19 +289,29 @@
 
   results.addEventListener("click", event => {
     const button = event.target.closest("[data-open-service]");
-    if (button) openGuide(button.dataset.openService, button.id);
+    if (!button) return;
+    openGuide(button.dataset.openService, button.id);
+    document.dispatchEvent(new CustomEvent("krishi-service-open", { detail: button.dataset.openService }));
   });
 
   detail.addEventListener("click", event => {
     if (!event.target.closest("[data-service-back]")) return;
-    active = "";
-    detail.hidden = true;
-    dashboard.hidden = false;
-    (document.getElementById(lastTriggerId) || input).focus({ preventScroll: true });
-    root.scrollIntoView({ block: "start" });
+    document.dispatchEvent(new Event("krishi-service-back"));
   });
 
   window.FarmerServices = {
+    closeGuide(restoreFocus = false) {
+      if (!active) return;
+      active = "";
+      detail.hidden = true;
+      dashboard.hidden = false;
+      if (restoreFocus) (document.getElementById(lastTriggerId) || input).focus({ preventScroll: true });
+    },
+    openGuide(id) {
+      loadCatalog().then(() => {
+        if (data && history.state?.krishiGuide?.id === id) openGuide(id, `service-card-${id}`);
+      });
+    },
     refresh() {
       if (data || pendingCatalog) {
         if (pendingCatalog) pendingCatalog.then(() => loadCatalog(true));

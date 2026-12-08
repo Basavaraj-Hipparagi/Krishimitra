@@ -3,10 +3,10 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 
-function openFarmerServices(directory) {
+function openFarmerServices(directory, dataDirectory = directory) {
   const seed = fs.readFileSync(path.join(directory, "farmer-services.sql"), "utf8");
   const revision = createHash("sha256").update(seed).digest("hex");
-  const db = new DatabaseSync(path.join(directory, ".farmer-services.sqlite"));
+  const db = new DatabaseSync(path.join(dataDirectory, ".farmer-services.sqlite"));
 
   try {
     db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");

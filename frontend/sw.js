@@ -1,11 +1,11 @@
 "use strict";
 
 const CACHE_PREFIX = "krishimitra-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v5";
+const CACHE_NAME = CACHE_PREFIX + "v21";
 const HOME_PATHS = new Set(["/", "/index.html"]);
 const STATIC_PATHS = new Set([
   "/style.css", "/farmer-services.css", "/pwa.css",
-  "/data-i18n.js", "/data-schemes.js", "/farmer-services.js", "/script.js", "/pwa.js",
+  "/data-i18n.js", "/regional-locales.js", "/data-schemes.js", "/farmer-services.js", "/script.js", "/pwa.js",
   "/manifest.json", "/assets/hero-farm.jpg",
   "/icons/krishi-smart-192.png", "/icons/krishi-smart-512.png", "/icons/krishi-smart-maskable-512.png", "/icons/krishi-smart-apple-180.png"
 ]);

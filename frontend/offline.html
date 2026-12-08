@@ -12,9 +12,21 @@
 </head>
 <body>
   <main>
-    <h1>You're offline</h1>
-    <p>Reconnect to open this page. You can return to the saved KrishiMitra homepage while offline.</p>
-    <a href="/">Open KrishiMitra</a>
+    <h1 data-offline-copy="offlineTitle">You're offline</h1>
+    <p data-offline-copy="offlineBody">Reconnect to open this page. You can return to the saved KrishiMitra homepage while offline.</p>
+    <a href="/" data-offline-copy="offlineHome">Open KrishiMitra</a>
   </main>
+  <script src="/data-i18n.js"></script>
+  <script>
+    try {
+      const language = localStorage.getItem("krishiLanguage") || "en";
+      const copy = window.KRISHI_I18N[language] || window.KRISHI_I18N.en;
+      document.documentElement.lang = window.KRISHI_I18N[language] ? language : "en";
+      document.title = copy.offlineTitle + " | KrishiMitra";
+      document.querySelectorAll("[data-offline-copy]").forEach(element => {
+        element.textContent = copy[element.dataset.offlineCopy];
+      });
+    } catch {}
+  </script>
 </body>
 </html>

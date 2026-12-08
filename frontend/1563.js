@@ -538,9 +538,10 @@ async function renderFeedbackList() {
   refresh.disabled = true;
   status.textContent = "Loading contact submissions…";
   try {
-    const response = await fetch("/api/admin/contact", { signal: AbortSignal.timeout(8000) });
+    const response = await fetch("/api/admin/contact", { cache: "no-store", signal: AbortSignal.timeout(8000) });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not load contact submissions.");
+    if (!Array.isArray(data.submissions)) throw new Error("Invalid contact response.");
     feedbackCount = data.submissions.length;
     list.innerHTML = feedbackCount ? data.submissions.map(entry =>
       `<li><strong>${escapeHtml(entry.name)}</strong> <time class="small" datetime="${escapeHtml(entry.submitted_at)}">${escapeHtml(new Date(entry.submitted_at).toLocaleString())}</time><div style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(entry.message)}</div></li>`
@@ -562,16 +563,41 @@ document.getElementById("resetAllBtn").addEventListener("click", async () => {
   refreshAllEditors();
 });
 
-document.querySelectorAll("[data-admin-tab]").forEach(link => {
-  link.addEventListener("click", e => {
-    e.preventDefault();
+const adminMenu = document.getElementById("adminMenu");
+const compactAdmin = matchMedia("(max-width: 760px)");
+const syncAdminMenu = () => { adminMenu.open = !compactAdmin.matches; };
+syncAdminMenu();
+compactAdmin.addEventListener("change", syncAdminMenu);
+
+const adminLinks = [...document.querySelectorAll("[data-admin-tab]")];
+adminLinks.forEach(link => {
+  link.addEventListener("click", event => {
+    event.preventDefault();
     const tab = link.dataset.adminTab;
     if (tab === "feedback") void renderFeedbackList();
-    document.querySelectorAll("[data-admin-tab]").forEach(a => a.classList.toggle("active", a === link));
-    document.querySelectorAll(".admin1563-section").forEach(sec => {
-      sec.classList.toggle("active", sec.dataset.section === tab);
+    adminLinks.forEach(item => {
+      item.classList.toggle("active", item === link);
+      if (item === link) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
     });
+    document.querySelectorAll(".admin1563-section").forEach(section => {
+      section.classList.toggle("active", section.dataset.section === tab);
+    });
+    document.getElementById("adminActiveSection").textContent = link.textContent.trim();
+    if (compactAdmin.matches) adminMenu.open = false;
+    if (location.hash !== link.hash) history.replaceState(null, "", link.hash);
   });
+});
+
+function refreshVisibleFeedback() {
+  if (!document.hidden && document.querySelector('[data-section="feedback"]').classList.contains("active")) {
+    void renderFeedbackList();
+  }
+}
+window.addEventListener("focus", refreshVisibleFeedback);
+setInterval(refreshVisibleFeedback, 20000);
+window.addEventListener("DOMContentLoaded", () => {
+  adminLinks.find(link => link.hash === location.hash)?.click();
 });
 
 function refreshAllEditors() {

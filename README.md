@@ -54,3 +54,9 @@ Run the Node server to use Farmer Services. It seeds a separate SQLite database,
 `backend/.farmer-services.sqlite`, from `backend/farmer-services.sql`. The browser reads the catalog
 through `GET /api/farmer-services`. The database stores public guidance and official
 links only. Edit the seed SQL and restart the server to publish changes.
+
+## Admin feedback on a hosted site
+
+Open /1563 on localhost to view the Contact inbox. On a public deployment, use HTTPS and set KRISHI_ADMIN_PASSWORD to a strong, unique password in the hosting dashboard. Open /1563 on that same hosted address and sign in with the user name admin and that password. The Contact form and Admin inbox must use the same deployment to see the same SQLite records.
+
+For durable hosted data, set KRISHI_DATA_DIR to the mount path of your persistent disk, such as /var/data. Existing data can be carried over by copying the SQLite files to the mount while the application is stopped. Leave KRISHI_DATA_DIR unset for the existing local storage in backend/. Public hosting without a persistent disk can lose records after a restart or redeploy.

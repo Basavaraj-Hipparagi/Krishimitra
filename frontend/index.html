@@ -31,27 +31,27 @@
 <body>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-  <div class="welcome-ticker" aria-label="Welcome banner">
+  <div class="welcome-ticker" aria-label="Welcome banner" data-i18n-aria-label="ariaWelcome">
     <div class="ticker-track">
-      <span class="ticker-item"><span class="ticker-dot"></span>ಕೃಷಿ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>Welcome to KrishiMitra</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>कृषि मित्र में आपका स्वागत है</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>कृषी मित्रमध्ये आपले स्वागत आहे</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>ಕೃಷಿ ಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>Welcome to KrishiMitra</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>कृषि मित्र में आपका स्वागत है</span>
-      <span class="ticker-item"><span class="ticker-dot"></span>कृषी मित्रमध्ये आपले स्वागत आहे</span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
     </div>
   </div>
 
   <header class="topbar" id="topbar">
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu" data-i18n-aria-label="openNav" aria-controls="mobileNavDrawer" aria-expanded="false">☰</button>
     <a class="brand" href="#home" data-page-link="home">
       <span class="brand-mark">🌱</span>
       <span>Krishi<span class="brand-accent">Mitra</span><small data-i18n="brandTagline">FARM SMART. GROW
           BETTER.</small></span>
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
-    <nav id="mainNav" aria-label="Primary navigation">
+    <nav id="mainNav" aria-label="Primary navigation" data-i18n-aria-label="ariaPrimaryNav">
       <a href="#home" data-page-link="home"><span class="nav-ico" aria-hidden="true">🏠</span><span
           data-i18n="home">Home</span></a>
       <a href="#about" data-page-link="about"><span class="nav-ico" aria-hidden="true">🌱</span><span
@@ -71,15 +71,20 @@
           data-i18n="contact">Contact</span></a>
     </nav>
     <div class="header-actions">
-      <select id="language" aria-label="Select language">
+      <span class="header-language">
+        <svg class="header-language-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+        </svg>
+        <select id="language" aria-label="Select language" data-i18n-aria-label="selectLanguage">
         <option value="en">English</option>
         <option value="kn">ಕನ್ನಡ</option>
         <option value="hi">हिन्दी</option>
         <option value="mr">मराठी</option>
-      </select>
+        </select>
+      </span>
       <button class="btn btn-primary btn-sm" id="loginOpen" data-i18n="farmerLoginBtn">Farmer Login</button>
       <div class="profile-menu-wrap is-hidden" id="farmerAuthPill">
-        <button type="button" class="profile-trigger-btn" id="profileMenuBtn" aria-expanded="false" aria-haspopup="true">
+        <button type="button" class="profile-trigger-btn" id="profileMenuBtn" aria-label="Profile" data-i18n-aria-label="profileBtnLabel" aria-expanded="false" aria-haspopup="true">
           <span class="profile-avatar" aria-hidden="true">👤</span>
           <span data-i18n="profileBtnLabel">Profile</span>
           <span class="profile-caret" aria-hidden="true">▾</span>
@@ -97,12 +102,15 @@
 
   <!-- Mobile Left Slide-In Navigation Drawer (root-level so sticky/backdrop-filter never clips it) -->
   <div class="nav-drawer-backdrop" id="navDrawerBackdrop" aria-hidden="true"></div>
-  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation menu" aria-hidden="true">
+  <aside class="mobile-nav-drawer" id="mobileNavDrawer" aria-label="Mobile navigation menu" data-i18n-aria-label="ariaMobileNav" aria-hidden="true">
     <div class="nav-drawer-head">
       <span class="nav-drawer-brand">🌱 Krishi<span class="brand-accent">Mitra</span></span>
-      <button type="button" class="nav-drawer-close" id="navDrawerClose" aria-label="Close navigation">×</button>
+      <button type="button" class="nav-drawer-close" id="navDrawerClose" aria-label="Close navigation" data-i18n-aria-label="closeNav">×</button>
     </div>
     <div class="mobile-nav-links">
+      <button class="btn btn-outline" type="button" id="portalBack" hidden>
+        <span aria-hidden="true">←</span> <span data-i18n="portalBack">Back</span>
+      </button>
       <a href="#home" data-page-link="home"><span class="nav-ico" aria-hidden="true">🏠</span><span data-i18n="home">Home</span></a>
       <a href="#about" data-page-link="about"><span class="nav-ico" aria-hidden="true">🌱</span><span data-i18n="about">About</span></a>
       <a href="#crops" data-page-link="crops"><span class="nav-ico" aria-hidden="true">🌾</span><span data-i18n="crops">Crops</span></a>
@@ -116,7 +124,7 @@
   </aside>
 
   <!-- Small Farmer Location Section (Visible Once Logged In) -->
-  <section class="farmer-location-bar is-hidden" id="farmerLocationBar" aria-label="Logged in farmer location">
+  <section class="farmer-location-bar is-hidden" id="farmerLocationBar" aria-label="Logged in farmer location" data-i18n-aria-label="ariaFarmLocation">
     <div class="farmer-loc-inner">
       <div class="farmer-loc-item farmer-loc-phone-item">
         <span class="loc-pulse-dot"></span>
@@ -172,7 +180,7 @@
 
         <!-- Right-Corner Radial Glassmorphic Ecosystem Hub (matching uploaded visual) -->
         <div class="hero-hub-stage">
-          <div class="hero-hub" aria-label="KrishiMitra portal services">
+          <div class="hero-hub" aria-label="KrishiMitra portal services" data-i18n-aria-label="ariaPortalServices">
             <svg class="hub-connectors" viewBox="0 0 560 360" fill="none" aria-hidden="true">
               <defs>
                 <linearGradient id="hubBeam" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -347,22 +355,35 @@
     </div>
 
     <!-- PAGE 2: ABOUT -->
-    <section class="section intro portal-page" id="about" data-page="about">
-      <div class="section-copy reveal">
-        <span class="eyebrow" data-i18n="aboutEyebrow">ABOUT KRISHIMITRA</span>
-        <h2 data-i18n="aboutTitle">Technology that understands <em>the soil.</em></h2>
-        <p data-i18n="aboutText">KrishiMitra is a farmer-friendly agricultural information portal concept. It brings
-          crop practices, scheme awareness, weather guidance and market information together in a clear, multilingual
-          experience.</p>
-        <div class="intro-highlights">
-          <span class="intro-pill" data-i18n="pillSoil">🌱 Soil &amp; Season Fit</span>
-          <span class="intro-pill" data-i18n="pillNpk">🧪 NPK &amp; Irrigation</span>
-          <span class="intro-pill" data-i18n="pillIpm">🛡️ IPM Protection</span>
-          <span class="intro-pill" data-i18n="pillMsp">💰 2026–27 MSP/FRP</span>
+    <section class="section portal-about portal-page" id="about" data-page="about" aria-labelledby="aboutHeading">
+      <div class="portal-about-inner">
+        <div class="portal-about-hero">
+          <div class="portal-about-copy reveal">
+            <span class="portal-about-kicker" data-i18n="aboutEyebrow">About KrishiMitra</span>
+            <h2 id="aboutHeading" data-i18n="aboutTitle">A farming guide for Karnataka</h2>
+            <p data-i18n="aboutText">KrishiMitra brings district-specific information and government services together so farmers can make informed decisions in their own language.</p>
+            <a class="portal-about-link" href="#crops" data-page-link="crops">
+              <span data-i18n="browseCrops">Explore crop guides</span><span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div class="portal-about-photo reveal" aria-hidden="true"></div>
         </div>
-        <a class="text-link" href="#crops" data-page-link="crops" data-i18n="browseCrops">Browse crop library ↗</a>
+
+        <div class="portal-about-features">
+          <article class="reveal">
+            <h3 data-i18n="aboutDistrictTitle">Choose and grow crops</h3>
+            <p data-i18n="aboutDistrictText">Find crops suited to your district and check sowing seasons, soil and irrigation guidance.</p>
+          </article>
+          <article class="reveal">
+            <h3 data-i18n="aboutWeatherTitle">Plan farm work and sales</h3>
+            <p data-i18n="aboutWeatherText">Check local weather before fieldwork and see dated mandi prices for your district.</p>
+          </article>
+          <article class="reveal">
+            <h3 data-i18n="aboutServicesTitle">Find government support</h3>
+            <p data-i18n="aboutServicesText">Check scheme eligibility, crop insurance and the documents needed for services such as land records.</p>
+          </article>
+        </div>
       </div>
-      <div class="intro-image reveal"></div>
     </section>
 
     <!-- PAGE 3: CROPS -->
@@ -376,7 +397,7 @@
       </div>
 
       <div class="crop-controls reveal">
-        <div class="tab-bar" id="cropCategoryTabs" role="tablist" aria-label="Crop categories">
+        <div class="tab-bar" id="cropCategoryTabs" role="tablist" aria-label="Crop categories" data-i18n-aria-label="ariaCropCategories">
           <span class="tab-indicator" id="cropCatIndicator"></span>
           <button class="tab-btn active" data-category="all" role="tab" aria-selected="true" data-i18n="catAll">All
             Crops</button>
@@ -390,16 +411,21 @@
 
         <div class="crop-search-wrap">
           <span>🔍</span>
-          <input type="search" class="crop-search" id="cropSearch" placeholder="Search crop, variety, soil or season..."
-            data-i18n-placeholder="cropSearchPlaceholder" aria-label="Search crops">
+          <input type="search" class="crop-search" id="cropSearch" placeholder="Search any crop, variety, soil or season..."
+            data-i18n-placeholder="cropSearchPlaceholder" aria-label="Search crops" data-i18n-aria-label="ariaSearchCrops">
         </div>
       </div>
 
-      <p class="small" id="regionalCropSummary" hidden></p>
+      <p class="regional-crop-summary" id="regionalCropSummary" hidden></p>
       <div id="cropGpsPrompt" hidden>
         <p class="small" data-i18n="farmGpsPrompt">Allow GPS to find your district and load local crops.</p>
         <button type="button" id="cropGpsBtn" class="btn btn-primary btn-sm" data-i18n="locModalAllowBtn">Allow GPS</button>
       </div>
+      <section class="portal-search-panel" id="cropSearchPanel" aria-labelledby="cropSearchHeading" hidden>
+        <h3 id="cropSearchHeading" data-i18n="cropSearchHeading">Crop search results</h3>
+        <p class="small" id="cropSearchStatus" role="status"></p>
+        <div class="card-grid" id="cropSearchResults"></div>
+      </section>
       <div class="card-grid" id="cropCards"></div>
       <div data-managed-articles="agriculture" class="card-grid" hidden></div>
     </section>
@@ -414,7 +440,7 @@
       </div>
 
       <div class="scheme-controls reveal">
-        <div class="tab-bar" id="schemeCategoryTabs" role="tablist" aria-label="Scheme categories">
+        <div class="tab-bar" id="schemeCategoryTabs" role="tablist" aria-label="Scheme categories" data-i18n-aria-label="ariaSchemeCategories">
           <span class="tab-indicator" id="schemeCatIndicator"></span>
           <button class="tab-btn active" data-scheme="all" role="tab" aria-selected="true" data-i18n="schemeAll">All
             Schemes</button>
@@ -438,24 +464,23 @@
       <div class="section-heading reveal">
         <span class="eyebrow" id="insuranceEyebrow">CROP INSURANCE • INDIA &amp; KARNATAKA</span>
         <h2 id="insuranceTitle">Crop insurance &amp; claim protection</h2>
-        <p id="insuranceSub">Understand PMFBY, RWBCIS weather cover, Karnataka Samrakshane implementation, maximum
-          farmer premium rates, and the step-by-step claim process.</p>
+        <p id="insuranceSub">Understand PMFBY, RWBCIS weather cover, Karnataka Samrakshane implementation, and the step-by-step claim process.</p>
       </div>
 
       <!-- Summary + View Gate Card (Always shows overview; View Option unlocks full details for logged-in farmers) -->
       <div class="insurance-gate-card reveal" id="insuranceGateCard">
         <div class="insurance-gate-grid">
           <div class="insurance-preview-item"><span>🛡️</span>
-            <div><strong>PMFBY</strong><small>2% Kharif • 1.5% Rabi • 5% Commercial</small></div>
+            <div><strong>PMFBY</strong><small data-i18n="insurancePreviewPmfby">2% Kharif • 1.5% Rabi • 5% Commercial</small></div>
           </div>
           <div class="insurance-preview-item"><span>🌧️</span>
-            <div><strong>RWBCIS</strong><small>Weather-Index Trigger Protection</small></div>
+            <div><strong>RWBCIS</strong><small data-i18n="insurancePreviewRwbcis">Weather-Index Trigger Protection</small></div>
           </div>
           <div class="insurance-preview-item"><span>🏛️</span>
-            <div><strong>Samrakshane</strong><small>Karnataka State Implementation</small></div>
+            <div><strong>Samrakshane</strong><small data-i18n="insurancePreviewKarnataka">Karnataka State Implementation</small></div>
           </div>
           <div class="insurance-preview-item"><span>⏱️</span>
-            <div><strong>72-Hour Claim</strong><small>Loss Reporting &amp; Helpline 14447</small></div>
+            <div><strong data-i18n="insurancePreviewClaim">72-Hour Claim</strong><small data-i18n="insurancePreviewHelpline">Loss Reporting &amp; Helpline 14447</small></div>
           </div>
         </div>
         <div class="insurance-gate-action">
@@ -469,7 +494,7 @@
       <!-- Full Interactive Insurance Shell (Visible only when logged in & View clicked) -->
       <div class="insurance-shell reveal is-hidden" id="insuranceShell">
         <div class="insurance-tabs-header">
-          <div class="detail-tab-bar" id="insuranceTabBar" role="tablist" aria-label="Crop insurance topics">
+          <div class="detail-tab-bar" id="insuranceTabBar" role="tablist" aria-label="Crop insurance topics" data-i18n-aria-label="ariaInsuranceTopics">
             <button type="button" class="detail-tab-btn active" data-ins-tab="pmfby" role="tab" aria-selected="true"
               id="insTabPmfby">PMFBY &amp; Premium Rates</button>
             <button type="button" class="detail-tab-btn" data-ins-tab="rwbcis" role="tab" aria-selected="false"
@@ -503,16 +528,16 @@
             <div class="weather-icon" id="weatherIcon">⛅</div>
             <div>
               <b id="weatherPlace" data-i18n="weatherPlaceDefault">Your location</b>
-              <strong id="weatherTemp">--°C</strong>
+              <strong id="weatherTemp">—</strong>
               <span id="weatherDesc" data-i18n="weatherDescDefault">Allow GPS to view local weather</span>
             </div>
           </div>
           <div class="weather-metrics">
             <div class="weather-metric"><small data-i18n="weatherHumidity">Humidity</small><b
-                id="weatherHumidityVal">--%</b></div>
-            <div class="weather-metric"><small data-i18n="weatherWind">Wind</small><b id="weatherWindVal">-- km/h</b>
+                id="weatherHumidityVal">—</b></div>
+            <div class="weather-metric"><small data-i18n="weatherWind">Wind</small><b id="weatherWindVal">—</b>
             </div>
-            <div class="weather-metric"><small data-i18n="weatherRain">Rain</small><b id="weatherRainVal">-- mm</b>
+            <div class="weather-metric"><small data-i18n="weatherRain">Rain</small><b id="weatherRainVal">—</b>
             </div>
           </div>
           <div class="weather-advisory" id="weatherAdvisory"></div>
@@ -528,16 +553,15 @@
         <p data-i18n="mandiSub">Latest reported APMC quotes for crops grown in your detected district.
         </p>
         <p id="mandiLocation" class="mandi-location"></p>
-        <p class="small" id="mandiPublicSource" hidden><a href="https://mandi-api.vercel.app/docs" target="_blank" rel="noopener noreferrer" data-i18n="mandiPublicSource">Mandi Price API · AGMARKNET data</a></p>
       </div>
 
       <div class="mandi-live-banner reveal">
         <div class="mandi-live-status">
           <span class="loc-pulse-dot"></span>
           <div>
-            <strong id="mandiSyncSourceLabel" role="status">Live Daily Sync Ready</strong>
+            <strong id="mandiSyncSourceLabel" role="status"></strong>
             <span class="small" id="mandiCoverage"></span>
-            <span class="small" id="mandiLastUpdated">Last checked: --</span>
+            <span class="small" id="mandiLastUpdated"></span>
           </div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="syncMandiBtn" data-i18n="syncMandiBtn">↻ Sync Latest
@@ -545,8 +569,22 @@
         <button type="button" class="btn btn-primary btn-sm" id="mandiGpsBtn" data-i18n="locModalAllowBtn">Allow GPS</button>
       </div>
 
+      <form class="mandi-search-form" id="mandiSearchForm" role="search">
+        <label for="mandiSearch" data-i18n="mandiSearchLabel">Search for a crop’s mandi price</label>
+        <div class="mandi-search-controls">
+          <input class="crop-search" id="mandiSearch" type="search" maxlength="80" required
+            placeholder="Enter a crop name" data-i18n-placeholder="mandiSearchPlaceholder">
+          <button class="btn btn-primary" type="submit" data-i18n="mandiSearchButton">Search prices</button>
+        </div>
+      </form>
+      <section class="portal-search-panel" id="mandiSearchPanel" aria-labelledby="mandiSearchHeading" hidden>
+        <h3 id="mandiSearchHeading" data-i18n="mandiSearchHeading">Mandi search results</h3>
+        <p class="small" role="status" id="mandiSearchStatus"></p>
+        <div class="mandi-board" id="mandiSearchResults"></div>
+      </section>
+
       <div class="mandi-toolbar reveal">
-        <div class="tab-bar" id="mandiCategoryTabs" role="tablist" aria-label="Mandi crop categories">
+        <div class="tab-bar" id="mandiCategoryTabs" role="tablist" aria-label="Mandi crop categories" data-i18n-aria-label="ariaMandiCategories">
           <span class="tab-indicator" id="mandiCatIndicator"></span>
           <button type="button" class="tab-btn active" data-mandi-cat="all" role="tab" aria-selected="true"
             data-i18n="catAll">All Crops</button>
@@ -559,13 +597,13 @@
         </div>
 
         <div class="mandi-actions-group">
-          <select id="mandiSort" class="mandi-select" aria-label="Sort crops by price">
+          <select id="mandiSort" class="mandi-select" aria-label="Sort crops by price" data-i18n-aria-label="ariaMandiSort">
             <option value="high" data-i18n="mandiSortHigh">Sort: High to Low</option>
             <option value="low" data-i18n="mandiSortLow">Sort: Low to High</option>
             <option value="az" data-i18n="mandiSortAz">Sort: A to Z</option>
           </select>
 
-          <div class="view-toggle" role="group" aria-label="Mandi view mode">
+          <div class="view-toggle" role="group" aria-label="Mandi view mode" data-i18n-aria-label="ariaMandiView">
             <button type="button" class="view-toggle-btn active" data-mandi-view="cards" data-i18n="mandiViewCards">Rate
               Cards</button>
             <button type="button" class="view-toggle-btn" data-mandi-view="table" data-i18n="mandiViewTable">Rate
@@ -663,10 +701,10 @@
     <a class="brand footer-brand" href="#home" data-page-link="home">🌱 Krishi<span
         class="brand-accent">Mitra</span></a>
     <p data-i18n="footerTag">Enhancing User Experience in Agricultural Information Portals for Indian Farmers</p>
-    <span data-i18n="footerNote">Student project prototype • Not an official government website</span>
+    <span data-i18n="footerNote">Not an official government website.</span>
   </footer>
 
-  <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+  <button class="back-to-top" id="backToTop" aria-label="Back to top" data-i18n-aria-label="ariaBackTop">↑</button>
 
   <!-- Right Slide-Over Crop Guide Drawer -->
   <div class="crop-drawer-backdrop" id="cropDrawerBackdrop" aria-hidden="true">
@@ -688,7 +726,7 @@
       </div>
 
       <div class="crop-detail-tabs-wrap">
-        <div class="detail-tab-bar" id="detailTabBar" role="tablist" aria-label="Crop information sections">
+        <div class="detail-tab-bar" id="detailTabBar" role="tablist" aria-label="Crop information sections" data-i18n-aria-label="ariaCropTabs">
           <button type="button" class="detail-tab-btn active" data-tab="all" role="tab" aria-selected="true"
             data-i18n="tabAll">All Details</button>
           <button type="button" class="detail-tab-btn" data-tab="growing" role="tab" aria-selected="false"
@@ -720,7 +758,7 @@
           </div>
         </div>
         <button type="button" class="drawer-close" id="schemeDrawerCloseBtn"
-          aria-label="Close scheme details">×</button>
+          aria-label="Close scheme details" data-i18n-aria-label="ariaCloseScheme">×</button>
       </div>
 
       <div class="crop-detail-body drawer-body" id="schemeDetailBody"></div>
@@ -733,7 +771,7 @@
   <!-- Farmer WhatsApp OTP Login Modal -->
   <div class="modal-backdrop" id="loginModal">
     <div class="modal glass">
-      <button class="modal-close" id="loginClose" aria-label="Close modal">×</button>
+      <button class="modal-close" id="loginClose" aria-label="Close modal" data-i18n-aria-label="ariaClose">×</button>
       <span class="eyebrow" data-i18n="modalEyebrow">WHATSAPP OTP VERIFICATION</span>
       <h2 data-i18n="modalTitle">Farmer login</h2>
       <p class="small" id="loginGateReason" data-i18n="modalSub">Enter your mobile number to receive a 4-digit OTP on
@@ -756,12 +794,12 @@
         <div class="otp-sent-banner" id="otpSentBanner"></div>
         <div class="otp-label-block">
           <span class="otp-label-text" data-i18n="labelOtp">Enter 4-Digit WhatsApp OTP</span>
-          <div class="otp-square-group" id="otpSquareGroup" role="group" aria-label="4-digit OTP input boxes">
+          <div class="otp-square-group" id="otpSquareGroup" role="group" aria-label="4-digit OTP input boxes" data-i18n-aria-label="ariaOtp">
             <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" autocomplete="one-time-code"
-              aria-label="OTP digit 1">
-            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 2">
-            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 3">
-            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 4">
+              aria-label="OTP digit 1" data-i18n-aria-label="ariaOtp1">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 2" data-i18n-aria-label="ariaOtp2">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 3" data-i18n-aria-label="ariaOtp3">
+            <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" aria-label="OTP digit 4" data-i18n-aria-label="ariaOtp4">
           </div>
           <input id="farmerOtp" type="hidden" value="">
         </div>
@@ -783,7 +821,7 @@
   <!-- Designed Centered Location Permission & Weather Modal -->
   <div class="modal-backdrop" id="locationModal">
     <div class="modal glass location-modal">
-      <button class="modal-close" id="locModalClose" aria-label="Close location modal">×</button>
+      <button class="modal-close" id="locModalClose" aria-label="Close location modal" data-i18n-aria-label="ariaCloseLocation">×</button>
       <div class="loc-modal-hero">
         <div class="loc-modal-orb">📍</div>
       </div>
@@ -822,6 +860,7 @@
   <aside id="pwaOffline" class="pwa-status" role="status" data-pwa-copy="8" hidden>You're offline.</aside>
 
   <script src="data-i18n.js"></script>
+  <script src="regional-locales.js"></script>
   <script src="data-schemes.js"></script>
   <script src="farmer-services.js"></script>
   <script src="script.js"></script>

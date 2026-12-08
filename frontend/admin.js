@@ -78,8 +78,20 @@ render('krishiSchemes', 'schemeList', x => `${escapeHtml(x.n)} — ${escapeHtml(
 render('krishiDiseases', 'diseaseList', x => `${escapeHtml(x.n)} — ${escapeHtml(x.i)}`);
 render('krishiNews', 'newsList', x => `${escapeHtml(x.n)} — ${escapeHtml(x.u)}`);
 
-const fb = read('krishiFeedback');
-document.getElementById('feedbackCount').textContent = fb.length;
-document.getElementById('feedbackList').innerHTML =
-  fb.map(x => `<li><b>${escapeHtml(x.name)}</b> (${escapeHtml(x.date)}): ${escapeHtml(x.message)}</li>`).join('') ||
-  '<li class="small">No feedback received yet.</li>';
+async function renderContactFeedback() {
+  const list = document.getElementById("feedbackList");
+  try {
+    const response = await fetch("/api/admin/contact", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error || "Could not load contact feedback.");
+    const saved = payload.submissions;
+    const old = read("krishiFeedback");
+    document.getElementById("feedbackCount").textContent = saved.length + old.length;
+    list.innerHTML = [...saved, ...old].map(entry => `<li><b>${escapeHtml(entry.name)}</b> <time>${escapeHtml(entry.submitted_at ? new Date(entry.submitted_at).toLocaleString() : entry.date)}</time><p>${escapeHtml(entry.message)}</p></li>`).join("")
+      || '<li class="small">No feedback received yet.</li>';
+  } catch (error) {
+    list.textContent = error.message;
+  }
+}
+void renderContactFeedback();
+window.addEventListener("focus", renderContactFeedback);

@@ -542,7 +542,7 @@ window.KRISHI_INSURANCE_DATA = {
   en: {
     eyebrow: "CROP INSURANCE • INDIA & KARNATAKA",
     title: "Crop insurance &amp; claim protection",
-    sub: "Understand PMFBY, RWBCIS weather cover, Karnataka Samrakshane implementation, maximum farmer premium rates, and the step-by-step claim process.",
+    sub: "Understand PMFBY, RWBCIS weather cover, Karnataka Samrakshane implementation, and the step-by-step claim process.",
     tabs: {
       pmfby: "PMFBY & Premium Rates",
       rwbcis: "RWBCIS Weather Cover",
@@ -600,7 +600,7 @@ window.KRISHI_INSURANCE_DATA = {
   kn: {
     eyebrow: "ಬೆಳೆ ವಿಮೆ • ಭಾರತ ಮತ್ತು ಕರ್ನಾಟಕ",
     title: "ಬೆಳೆ ವಿಮೆ ಮತ್ತು ಪರಿಹಾರ ಮಾರ್ಗದರ್ಶಿ",
-    sub: "PMFBY, RWBCIS ಹವಾಮಾನ ಆಧಾರಿತ ವಿಮೆ, ಕರ್ನಾಟಕ ಸಂರಕ್ಷಣೆ ಪೋರ್ಟಲ್, ಗರಿಷ್ಠ ರೈತರ ಪ್ರೀಮಿಯಂ ದರಗಳು ಮತ್ತು ಹಂತ-ಹಂತದ ಪರಿಹಾರ ಪ್ರಕ್ರಿಯೆಯನ್ನು ತಿಳಿಯಿರಿ.",
+    sub: "PMFBY, RWBCIS ಹವಾಮಾನ ಆಧಾರಿತ ವಿಮೆ, ಕರ್ನಾಟಕ ಸಂರಕ್ಷಣೆ ಪೋರ್ಟಲ್ ಮತ್ತು ಹಂತ-ಹಂತದ ಪರಿಹಾರ ಪ್ರಕ್ರಿಯೆಯನ್ನು ತಿಳಿಯಿರಿ.",
     tabs: {
       pmfby: "PMFBY ಮತ್ತು ಪ್ರೀಮಿಯಂ ದರ",
       rwbcis: "RWBCIS ಹವಾಮಾನ ವಿಮೆ",
@@ -658,7 +658,7 @@ window.KRISHI_INSURANCE_DATA = {
   hi: {
     eyebrow: "फसल बीमा • भारत एवं कर्नाटक",
     title: "फसल बीमा और दावा सुरक्षा",
-    sub: "PMFBY, RWBCIS मौसम आधारित बीमा, कर्नाटक संरक्षण पोर्टल, अधिकतम किसान प्रीमियम दरें और चरणबद्ध दावा प्रक्रिया जानें।",
+    sub: "PMFBY, RWBCIS मौसम आधारित बीमा, कर्नाटक संरक्षण पोर्टल और चरणबद्ध दावा प्रक्रिया जानें।",
     tabs: {
       pmfby: "PMFBY और प्रीमियम दरें",
       rwbcis: "RWBCIS मौसम बीमा",
@@ -716,7 +716,7 @@ window.KRISHI_INSURANCE_DATA = {
   mr: {
     eyebrow: "पीक विमा • भारत आणि कर्नाटक",
     title: "पीक विमा व नुकसान भरपाई मार्गदर्शन",
-    sub: "PMFBY, RWBCIS हवामान आधारित विमा, कर्नाटक संरक्षण पोर्टल, कमाल शेतकरी विमा हप्ता दर व टप्प्याटप्प्याने दावा प्रक्रिया जाणून घ्या.",
+    sub: "PMFBY, RWBCIS हवामान आधारित विमा, कर्नाटक संरक्षण पोर्टल व टप्प्याटप्प्याने दावा प्रक्रिया जाणून घ्या.",
     tabs: {
       pmfby: "PMFBY व हप्ता दर",
       rwbcis: "RWBCIS हवामान विमा",

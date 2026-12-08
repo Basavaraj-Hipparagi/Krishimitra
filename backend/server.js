@@ -19,6 +19,7 @@ const { DatabaseSync } = require("node:sqlite");
 const { openAdminContent } = require("./admin-content-db.cjs");
 const { openFarmerServices } = require("./farmer-services-db.cjs");
 const https = require("https");
+const mandiReferenceReports = require("./mandi-reference-reports.json");
 
 // Load .env file if present
 const backendEnv = path.join(__dirname, ".env");
@@ -40,8 +41,10 @@ if (fs.existsSync(envPath)) {
 const PORT = Number(process.env.PORT || 3000);
 const BACKEND_DIR = __dirname;
 const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
-const readFarmerServices = openFarmerServices(BACKEND_DIR);
-const contactDb = new DatabaseSync(path.join(BACKEND_DIR, ".contacts.sqlite"));
+const DATA_DIR = process.env.KRISHI_DATA_DIR ? path.resolve(process.env.KRISHI_DATA_DIR) : BACKEND_DIR;
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const readFarmerServices = openFarmerServices(BACKEND_DIR, DATA_DIR);
+const contactDb = new DatabaseSync(path.join(DATA_DIR, ".contacts.sqlite"));
 contactDb.exec(`
   PRAGMA busy_timeout = 5000;
   CREATE TABLE IF NOT EXISTS contact_submissions (
@@ -54,8 +57,16 @@ contactDb.exec(`
 const insertContact = contactDb.prepare("INSERT INTO contact_submissions(name, message, submitted_at) VALUES (?, ?, ?)");
 const listContacts = contactDb.prepare("SELECT id, name, message, submitted_at FROM contact_submissions ORDER BY id DESC");
 
-const adminContent = openAdminContent(BACKEND_DIR);
+const adminContent = openAdminContent(BACKEND_DIR, DATA_DIR);
 const cropDb = adminContent.db;
+cropDb.exec(`CREATE TABLE IF NOT EXISTS mandi_search_quotes (
+  query TEXT PRIMARY KEY, quotes TEXT NOT NULL CHECK(json_valid(quotes)), saved_at INTEGER NOT NULL
+)`);
+const readSavedSearch = cropDb.prepare("SELECT quotes FROM mandi_search_quotes WHERE query = ?");
+const saveMandiSearch = cropDb.prepare(`INSERT INTO mandi_search_quotes VALUES (?, ?, ?)
+  ON CONFLICT(query) DO UPDATE SET quotes=excluded.quotes,saved_at=excluded.saved_at`);
+const trimMandiSearch = cropDb.prepare(`DELETE FROM mandi_search_quotes WHERE query IN
+  (SELECT query FROM mandi_search_quotes ORDER BY saved_at DESC, query LIMIT -1 OFFSET 500)`);
 const listDistricts = cropDb.prepare("SELECT id, name FROM districts ORDER BY name");
 const getDistrict = cropDb.prepare("SELECT name, soil FROM districts WHERE id = ?");
 const getDistrictCrops = cropDb.prepare(`
@@ -64,6 +75,10 @@ const getDistrictCrops = cropDb.prepare(`
   LEFT JOIN managed_crops ON managed_crops.id = crops.id
   WHERE district_id = ?
   ORDER BY crops.name COLLATE NOCASE
+`);
+const allCropGuides = cropDb.prepare(`
+  SELECT crops.*, managed_crops.category FROM crops
+  LEFT JOIN managed_crops USING (id) ORDER BY crops.name COLLATE NOCASE
 `);
 const cropTranslations = new Map();
 
@@ -115,10 +130,37 @@ function readPortalOverrides() {
   return JSON.parse(adminContent.settings().overrides);
 }
 
-function isLocalAdmin(req, url) {
-  return ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress) &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) &&
-    (!req.headers.origin || req.headers.origin === url.origin);
+function adminAccess(req, res, url) {
+  if (req.headers.origin) {
+    try {
+      const origin = new URL(req.headers.origin);
+      if (!["http:", "https:"].includes(origin.protocol) || origin.host !== url.host) {
+        sendJson(res, 403, { error: "Open the admin panel from this website." });
+        return false;
+      }
+    } catch {
+      sendJson(res, 403, { error: "Open the admin panel from this website." });
+      return false;
+    }
+  }
+  const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress) &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (local) return true;
+
+  const password = process.env.KRISHI_ADMIN_PASSWORD;
+  res.setHeader("Cache-Control", "no-store");
+  if (!password) {
+    sendJson(res, 403, { error: "Hosted admin access requires KRISHI_ADMIN_PASSWORD on the server." });
+    return false;
+  }
+  const authorization = req.headers.authorization || "";
+  const provided = /^Basic [A-Za-z0-9+/=]+$/i.test(authorization)
+    ? Buffer.from(authorization.slice(6), "base64") : Buffer.alloc(0);
+  const digest = value => crypto.createHash("sha256").update(value).digest();
+  if (crypto.timingSafeEqual(digest(provided), digest("admin:" + password))) return true;
+  res.setHeader("WWW-Authenticate", 'Basic realm="KrishiMitra Admin", charset="UTF-8"');
+  sendJson(res, 401, { error: "Sign in to Admin Panel 1563 to continue." });
+  return false;
 }
 
 // Mandi cache refreshed automatically on schedule
@@ -277,23 +319,25 @@ function marketDate(value) {
   return parsed && Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
+const extraCommodityAliases = {
+  grapes: ["Grapes", "Grape"], turmeric: ["Turmeric", "Turmeric (raw)", "Raw Turmeric"],
+  "bengal-gram": ["Bengal Gram", "Chana", "Chick Peas"],
+  "black-gram": ["Urad"],
+  "green-gram": ["Moong"],
+  "red-gram": ["Red gram/Arhar/Tur"],
+  bajra: ["Pearl Millet", "Sajje"], chilli: ["Dry Chillies", "Chillies", "Green Chilli"],
+  "horse-gram": ["Kulthi"], pepper: ["Black Pepper"], soybean: ["Soyabean"],
+  "field-bean": ["Avare", "Field Beans", "Green Avare"],
+  cashew: ["Cashewnuts"], banana: ["Banana - Green"], sunflower: ["Sunflower/Sunflower Seed"]
+};
+
 function getLocalMandiRates(records, districtNames, localCrops) {
   const districtKeys = new Set(districtNames.map(marketKey));
   const commodities = new Map();
-  const extraAliases = {
-    "bengal-gram": ["Bengal Gram", "Chana", "Chick Peas"],
-    "black-gram": ["Urad"],
-    "green-gram": ["Moong"],
-    "red-gram": ["Red gram/Arhar/Tur"],
-    bajra: ["Pearl Millet", "Sajje"], chilli: ["Dry Chillies", "Chillies", "Green Chilli"],
-    "horse-gram": ["Kulthi"], pepper: ["Black Pepper"], soybean: ["Soyabean"],
-    "field-bean": ["Avare", "Field Beans", "Green Avare"],
-    cashew: ["Cashewnuts"], banana: ["Banana - Green"], sunflower: ["Sunflower/Sunflower Seed"]
-  };
   for (const crop of localCrops) {
     const aliases = COMMODITY_MATCHERS.find(matcher => matcher.id === crop.id)?.keywords || [];
     const listing = crop.listing.split("(")[0].trim();
-    for (const name of [crop.id, listing, ...aliases, ...(extraAliases[crop.id] || [])]) {
+    for (const name of [crop.id, listing, ...aliases, ...(extraCommodityAliases[crop.id] || [])]) {
       commodities.set(marketKey(name), crop.id);
     }
   }
@@ -321,16 +365,115 @@ function getLocalMandiRates(records, districtNames, localCrops) {
 const publicMandiBase = "https://mandi-api.onrender.com/v1";
 const publicMarketCache = { markets: null, expiresAt: 0, pending: null };
 
-async function fetchPublicMandi(path, params) {
-  const query = new URLSearchParams({ state: "Karnataka", ...params });
+async function fetchPublicMandi(path, params, state = "Karnataka") {
+  const query = new URLSearchParams(state ? { state, ...params } : params);
   const response = await fetch(`${publicMandiBase}/${path}?${query}`, {
     headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(path === "markets" ? 25000 : 10000)
+    signal: AbortSignal.timeout(path === "markets" || path === "commodities" ? 25000 : 10000)
   });
   if (!response.ok) throw new Error(`Public mandi feed returned HTTP ${response.status}`);
   const body = await response.json();
   if (body.success !== true || !Array.isArray(body.data)) throw new Error("Invalid public mandi response");
   return body.data;
+}
+
+const commodityDirectory = {};
+const requestedMandiQuotes = new Map();
+
+function publicCommodities() {
+  if (commodityDirectory.names && Date.now() < commodityDirectory.expiresAt) return commodityDirectory.names;
+  commodityDirectory.pending ||= fetchPublicMandi("commodities", {})
+    .then(items => {
+      const names = items.map(item => typeof item === "string" ? item : item?.commodity)
+        .filter(name => typeof name === "string" && name.trim());
+      if (!names.length) throw new Error("Commodity directory is empty");
+      commodityDirectory.names = [...new Set(names)];
+      commodityDirectory.expiresAt = Date.now() + 6 * 60 * 60 * 1000;
+      return commodityDirectory.names;
+    })
+    .catch(error => {
+      if (commodityDirectory.names) return commodityDirectory.names;
+      throw error;
+    })
+    .finally(() => { commodityDirectory.pending = null; });
+  return commodityDirectory.pending;
+}
+
+function quotesForCommodity(commodity) {
+  const cached = requestedMandiQuotes.get(commodity);
+  if (cached && Date.now() < cached.expiresAt) return cached.promise;
+  if (requestedMandiQuotes.size >= 128) requestedMandiQuotes.delete(requestedMandiQuotes.keys().next().value);
+  const entry = { expiresAt: Date.now() + MANDI_REFRESH_MS };
+  entry.promise = fetchPublicMandi("prices", { commodity }, null).catch(error => {
+    if (requestedMandiQuotes.get(commodity) === entry) requestedMandiQuotes.delete(commodity);
+    throw error;
+  });
+  requestedMandiQuotes.set(commodity, entry);
+  return entry.promise;
+}
+
+function districtSearchFilter(district) {
+  const names = [district.name, ...(districtMarketNames[district.name] || [])];
+  const keys = new Set(names.map(marketKey));
+  return row => row && marketKey(row.state) === "karnataka" && keys.has(marketKey(row.district));
+}
+
+function mandiSearchRows(records, inDistrict) {
+  const quotes = records.filter(inDistrict).map(row => ({
+    commodity: row.commodity, market: row.market, district: row.district, state: row.state, variety: row.variety,
+    arrivalDate: marketDate(row.arrival_date), modal: Number(row.modal_price)
+  }))
+    .filter(row => row.market && row.state && row.arrivalDate && Number.isFinite(row.modal) && row.modal > 0)
+    .sort((a, b) => b.arrivalDate.localeCompare(a.arrivalDate) || String(a.market).localeCompare(String(b.market)));
+  const seen = new Set();
+  return quotes.filter(row => {
+    const key = JSON.stringify([row.state, row.district, row.market, row.commodity, row.variety]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 15);
+}
+
+async function searchMandiQuotes(query, cropId, inDistrict) {
+  const words = value => String(value).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const crop = cropId ? allCropGuides.all().find(item => item.id === cropId) : null;
+  const aliases = crop ? [crop.id, crop.name.split("(")[0], ...(extraCommodityAliases[crop.id] || []),
+    ...(COMMODITY_MATCHERS.find(item => item.id === crop.id)?.keywords || [])] : [];
+  const needle = words(query);
+  // A direct lookup avoids waiting for the full provider directory on an exact commodity search.
+  const directName = (crop?.name.split("(")[0].trim() || query)
+    .replace(/\b[a-z]/g, character => character.toUpperCase());
+  const [direct, names] = await Promise.all([
+    quotesForCommodity(directName).catch(() => null),
+    Promise.resolve(publicCommodities()).catch(() => null)
+  ]);
+  const directRows = (direct || []).filter(row => row && words(row.commodity || "") === words(directName));
+  const readQuotes = records => {
+    const local = mandiSearchRows(records, inDistrict);
+    if (local.length) return { quotes: local, scope: "local" };
+    const karnataka = mandiSearchRows(records, row => row && marketKey(row.state) === "karnataka");
+    if (karnataka.length) return { quotes: karnataka, scope: "karnataka" };
+    return { quotes: mandiSearchRows(records, row => row && marketKey(row.state) !== ""), scope: "other" };
+  };
+  if (directRows.some(inDistrict)) return readQuotes(directRows);
+  if (!names) {
+    if (direct) return readQuotes(directRows);
+    throw new Error("Mandi search unavailable");
+  }
+  const matches = names.map(name => {
+    const full = words(name);
+    const base = words(name.split("(")[0]);
+    if (full === needle || base === needle) return { name, score: full === needle ? 0 : 1 };
+    if (aliases.some(alias => words(alias) === full || words(alias) === base)) return { name, score: 2 };
+    if (!crop && needle && (" " + full + " ").includes(" " + needle + " ")) return { name, score: 3 };
+    return null;
+  }).filter(Boolean).sort((a, b) => a.score - b.score || a.name.localeCompare(b.name)).slice(0, 4);
+  if (!matches.length) return readQuotes(directRows);
+  const results = await Promise.allSettled(matches.map(({ name }) => quotesForCommodity(name)));
+  if (!direct && results.every(result => result.status === "rejected")) throw new Error("Mandi search unavailable");
+  const records = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+  const accepted = new Set(matches.map(({name}) => words(name)));
+  return readQuotes([...directRows, ...records.filter(row => row && accepted.has(words(row.commodity || "")))]);
 }
 
 function publicKarnatakaMarkets() {
@@ -550,14 +693,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/api/admin/contact" && req.method === "GET") {
-    const localAddress = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
-    const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(reqUrl.hostname);
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Cache-Control", "no-store");
-    if (!localAddress || !localHost) {
-      res.statusCode = 403;
-      return res.end(JSON.stringify({ error: "Open the admin panel on localhost to view submissions." }));
-    }
+    if (!adminAccess(req, res, reqUrl)) return;
     try {
       return res.end(JSON.stringify({ submissions: listContacts.all() }));
     } catch (error) {
@@ -577,7 +715,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/api/admin/content" && ["GET", "POST"].includes(req.method)) {
-    if (!isLocalAdmin(req, reqUrl)) return sendJson(res, 403, { error: "Open Admin Panel 1563 on localhost to manage content." });
+    if (!adminAccess(req, res, reqUrl)) return;
     try {
       if (req.method === "GET") return sendJson(res, 200, adminContent.readCatalog(readFarmerServices()));
       const { kind, record } = await readBody(req);
@@ -588,6 +726,53 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       return sendJson(res, 400, { error: error.message });
     }
+  }
+
+  if (req.method === "GET" && pathname === "/api/crops") {
+    const crops = allCropGuides.all().map(crop => ({ ...crop, guide: crop.guide ? JSON.parse(crop.guide) : null }));
+    return sendJson(res, 200, { crops, revision: adminContent.settings().revision });
+  }
+
+  if (req.method === "GET" && pathname === "/api/mandi-search") {
+    const query = reqUrl.searchParams.get("q")?.trim() || "";
+    const cropId = reqUrl.searchParams.get("crop") || "";
+    if (!/[\p{L}\p{N}]/u.test(query) || query.length > 80 || cropId.length > 80) {
+      return sendJson(res, 400, { ok: false, error: "Enter a crop name." });
+    }
+    const districtParam = reqUrl.searchParams.get("district");
+    const districtId = districtParam && /^[0-9]+$/.test(districtParam) ? Number(districtParam) : NaN;
+    const district = Number.isSafeInteger(districtId) ? getDistrict.get(districtId) : null;
+    if (!district) return sendJson(res, 400, { ok: false, error: "A Karnataka district is required." });
+    const inDistrict = districtSearchFilter(district);
+    const cacheKey = JSON.stringify([districtId, query.normalize("NFKC").toLowerCase(), cropId]);
+    let providerFailed = false;
+    let fallback;
+    try {
+      const result = await searchMandiQuotes(query, cropId, inDistrict);
+      const { quotes, scope } = result;
+      if (quotes.length && scope === "local") {
+        saveMandiSearch.run(cacheKey, JSON.stringify(quotes), Date.now());
+        trimMandiSearch.run();
+        return sendJson(res, 200, { ok: true, districtId, quotes, scope, source: "reported" });
+      }
+      fallback = result;
+    } catch {
+      providerFailed = true;
+    }
+    const saved = readSavedSearch.get(cacheKey);
+    const localQuotes = saved ? JSON.parse(saved.quotes).filter(inDistrict) : [];
+    if (localQuotes.length) return sendJson(res, 200, { ok: true, districtId, quotes: localQuotes, scope: "local", source: "saved" });
+    if (fallback?.quotes.length) return sendJson(res, 200, { ok: true, districtId, ...fallback, source: "reported" });
+    const referenceCrop = cropId || ({ grape: "grapes", grapes: "grapes", turmeric: "turmeric" })[marketKey(query)];
+    const referenceRows = Object.hasOwn(mandiReferenceReports.reports, referenceCrop)
+      ? mandiReferenceReports.reports[referenceCrop] : [];
+    const referenceQuotes = mandiSearchRows(referenceRows, row => marketKey(row.state) === "karnataka");
+    if (referenceQuotes.length) {
+      return sendJson(res, 200, { ok: true, districtId, quotes: referenceQuotes, scope: "karnataka",
+        source: "reference", sourceUrl: mandiReferenceReports.source });
+    }
+    if (providerFailed) return sendJson(res, 503, { ok: false, error: "Mandi search is temporarily unavailable." });
+    return sendJson(res, 200, { ok: true, districtId, quotes: [], source: "reported" });
   }
 
   if (req.method === "GET" && pathname === "/api/districts") {
@@ -689,7 +874,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && pathname === "/api/portal-data") {
-    if (!isLocalAdmin(req, reqUrl)) return sendJson(res, 403, { error: "Open Admin Panel 1563 on localhost to manage content." });
+    if (!adminAccess(req, res, reqUrl)) return;
     try {
       const body = await readBody(req);
       const overrides = body && typeof body === "object" ? body : {};
@@ -749,6 +934,9 @@ const server = http.createServer(async (req, res) => {
       rates: mergedRates
     });
   }
+
+  if (["/1563", "/1563.html"].includes(pathname) && !adminAccess(req, res, reqUrl)) return;
+  if (["/1563", "/1563.html"].includes(pathname)) res.setHeader("Cache-Control", "no-store");
 
   // Static URLs are relative to the frontend folder.
   const relPath = pathname === "/" ? "index.html" : pathname === "/1563" ? "1563.html" : pathname.slice(1);

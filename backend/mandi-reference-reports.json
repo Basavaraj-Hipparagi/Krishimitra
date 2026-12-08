@@ -1,0 +1,153 @@
+{
+  "source": "https://mandi-api.onrender.com/v1/prices",
+  "reports": {
+    "grapes": [
+      {
+        "commodity": "Grapes",
+        "market": "Mysuru APMC",
+        "district": "Mysuru",
+        "state": "Karnataka",
+        "variety": "Black",
+        "arrival_date": "2026-12-05",
+        "modal_price": 8370
+      },
+      {
+        "commodity": "Grapes",
+        "market": "Binny Mill (FF&V) Bengaluru APMC",
+        "district": "Bengaluru",
+        "state": "Karnataka",
+        "variety": "Espani",
+        "arrival_date": "2026-12-05",
+        "modal_price": 3000
+      },
+      {
+        "commodity": "Grapes",
+        "market": "Binny Mill (FF&V) Bengaluru APMC",
+        "district": "Bengaluru",
+        "state": "Karnataka",
+        "variety": "Black",
+        "arrival_date": "2026-12-05",
+        "modal_price": 5000
+      },
+      {
+        "commodity": "Grapes",
+        "market": "Binny Mill (FF&V) Bengaluru APMC",
+        "district": "Bengaluru",
+        "state": "Karnataka",
+        "variety": "Black",
+        "arrival_date": "2026-12-04",
+        "modal_price": 5000
+      },
+      {
+        "commodity": "Grapes",
+        "market": "Pune(Moshi)",
+        "district": "Pune",
+        "state": "Maharashtra",
+        "variety": "Other",
+        "arrival_date": "2026-12-08",
+        "modal_price": 9000
+      },
+      {
+        "commodity": "Grapes",
+        "market": "Garh Shankar APMC",
+        "district": "Hoshiarpur",
+        "state": "Punjab",
+        "variety": "Other",
+        "arrival_date": "2026-12-08",
+        "modal_price": 8000
+      },
+      {
+        "commodity": "Grapes",
+        "market": "APMC Pune",
+        "district": "Pune",
+        "state": "Maharashtra",
+        "variety": "Other",
+        "arrival_date": "2026-12-06",
+        "modal_price": 12000
+      },
+      {
+        "commodity": "Grapes",
+        "market": "Pune(Moshi)",
+        "district": "Pune",
+        "state": "Maharashtra",
+        "variety": "Other",
+        "arrival_date": "2026-12-06",
+        "modal_price": 8000
+      }
+    ],
+    "turmeric": [
+      {
+        "commodity": "Turmeric",
+        "market": "Bengaluru APMC",
+        "district": "Bengaluru",
+        "state": "Karnataka",
+        "variety": "Turmeric Stick",
+        "arrival_date": "2026-12-04",
+        "modal_price": 21500
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "Vijayapura APMC",
+        "district": "Vijayapura",
+        "state": "Karnataka",
+        "variety": "Turmeric",
+        "arrival_date": "2026-12-03",
+        "modal_price": 13250
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "Gundlupet APMC",
+        "district": "Chamarajanagar",
+        "state": "Karnataka",
+        "variety": "Local",
+        "arrival_date": "2026-11-30",
+        "modal_price": 11000
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "Bengaluru APMC",
+        "district": "Bengaluru",
+        "state": "Karnataka",
+        "variety": "Turmeric Stick",
+        "arrival_date": "2026-11-30",
+        "modal_price": 21500
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "APMC Mumbai",
+        "district": "Mumbai",
+        "state": "Maharashtra",
+        "variety": "Other",
+        "arrival_date": "2026-12-05",
+        "modal_price": 26750
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "APMC Mehekar",
+        "district": "Buldhana",
+        "state": "Maharashtra",
+        "variety": "Other",
+        "arrival_date": "2026-12-05",
+        "modal_price": 19500
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "Dhar APMC",
+        "district": "Dhar",
+        "state": "Madhya Pradesh",
+        "variety": "Turmeric",
+        "arrival_date": "2026-12-05",
+        "modal_price": 30000
+      },
+      {
+        "commodity": "Turmeric",
+        "market": "Puranpur APMC",
+        "district": "Pillibhit",
+        "state": "Uttar Pradesh",
+        "variety": "Other",
+        "arrival_date": "2026-12-05",
+        "modal_price": 1000
+      }
+    ]
+  }
+}
