@@ -20,6 +20,7 @@ const { openAdminContent } = require("./admin-content-db.cjs");
 const { openFarmerServices } = require("./farmer-services-db.cjs");
 const https = require("https");
 const mandiReferenceReports = require("./mandi-reference-reports.json");
+const { openContactSupabase } = require("./contact-supabase.cjs");
 
 // Load .env file if present
 const backendEnv = path.join(__dirname, ".env");
@@ -41,15 +42,14 @@ if (fs.existsSync(envPath)) {
 const PORT = Number(process.env.PORT || 3000);
 const BACKEND_DIR = __dirname;
 const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
-const DATA_DIR = process.env.KRISHI_DATA_DIR ? path.resolve(process.env.KRISHI_DATA_DIR) : BACKEND_DIR;
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const configuredDataDir = process.env.KRISHI_DATA_DIR ? path.resolve(process.env.KRISHI_DATA_DIR) : null;
 // Render's default filesystem is ephemeral. Keep the inbox readable during setup
 // but never acknowledge a new submission there as durably saved.
 function hasContactStorage() {
   if (process.env.RENDER !== "true") return true;
-  if (!process.env.KRISHI_DATA_DIR) return false;
+  if (!configuredDataDir) return false;
   try {
-    const folder = fs.realpathSync(DATA_DIR);
+    const folder = fs.realpathSync(configuredDataDir);
     return fs.readFileSync("/proc/self/mountinfo", "utf8").split("\n").some(line => {
       const mount = line.split(" ")[4]?.replace(/\\([0-7]{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)));
       return mount && mount !== "/" && (folder === mount || folder.startsWith(mount + "/"));
@@ -59,7 +59,18 @@ function hasContactStorage() {
   }
 }
 const contactStorageReady = hasContactStorage();
-if (!contactStorageReady) console.warn("[Contact] Set KRISHI_DATA_DIR to the persistent disk mount on Render.");
+const DATA_DIR = contactStorageReady && configuredDataDir ? configuredDataDir : BACKEND_DIR;
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const externalContactConfigured = Boolean(process.env.KRISHI_CONTACT_SUPABASE_URL || process.env.KRISHI_CONTACT_SUPABASE_SECRET);
+let externalContact;
+if (externalContactConfigured) {
+  try {
+    externalContact = openContactSupabase(process.env.KRISHI_CONTACT_SUPABASE_URL, process.env.KRISHI_CONTACT_SUPABASE_SECRET);
+  } catch {
+    console.warn("[Contact] Invalid external database configuration.");
+  }
+}
+if (!contactStorageReady && !externalContact) console.warn("[Contact] Configure external PostgreSQL or a persistent disk.");
 const readFarmerServices = openFarmerServices(BACKEND_DIR, DATA_DIR);
 const contactDb = new DatabaseSync(path.join(DATA_DIR, ".contacts.sqlite"));
 contactDb.exec(`
@@ -689,7 +700,7 @@ const server = http.createServer(async (req, res) => {
   const pathname = reqUrl.pathname;
 
   if (pathname === "/api/contact" && req.method === "POST") {
-    if (!contactStorageReady) {
+    if (externalContactConfigured ? !externalContact : !contactStorageReady) {
       return sendJson(res, 503, { error: "Contact storage is temporarily unavailable." });
     }
     let body;
@@ -704,8 +715,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { error: "Enter a name and a message within the allowed lengths." });
     }
     try {
-      const result = insertContact.run(name, message, new Date().toISOString());
-      return sendJson(res, 201, { ok: true, id: Number(result.lastInsertRowid) });
+      const submittedAt = new Date().toISOString();
+      const id = externalContact ? await externalContact.insert(name, message, submittedAt)
+        : Number(insertContact.run(name, message, submittedAt).lastInsertRowid);
+      return sendJson(res, 201, { ok: true, id });
     } catch (error) {
       console.warn("[Contact] Save failed:", error.code);
       return sendJson(res, 503, { error: "Contact submission is temporarily unavailable." });
@@ -717,7 +730,9 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     if (!adminAccess(req, res, reqUrl)) return;
     try {
-      return res.end(JSON.stringify({ submissions: listContacts.all() }));
+      if (externalContactConfigured && !externalContact) throw new Error("Invalid contact database configuration.");
+      const submissions = externalContact ? await externalContact.list() : listContacts.all();
+      return res.end(JSON.stringify({ submissions }));
     } catch (error) {
       console.warn("[Contact] Read failed:", error.code);
       res.statusCode = 503;

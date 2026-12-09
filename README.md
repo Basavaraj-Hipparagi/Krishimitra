@@ -61,4 +61,13 @@ Open /1563 on localhost to view the Contact inbox. On a public deployment, use H
 
 For durable hosted data, set KRISHI_DATA_DIR to the mount path of your persistent disk, such as /var/data. Existing data can be carried over by copying the SQLite files to the mount while the application is stopped. Leave KRISHI_DATA_DIR unset for the existing local storage in backend/. Public hosting without a persistent disk can lose records after a restart or redeploy.
 
-On Render, contact submissions require a mounted persistent disk. Before redeploying, back up any existing SQLite files you need to retain. On a disk-enabled Render service, mount the disk at `/var/data`, set `KRISHI_DATA_DIR=/var/data` in Environment, restore any existing database files into that directory, and deploy. The contact endpoint returns a temporary error until storage is configured, so a submission is only acknowledged when it can be saved to the configured store. Local development continues using SQLite on the local filesystem.
+On Render, contact submissions require external PostgreSQL or a mounted persistent disk. Before redeploying, back up any existing SQLite files you need to retain. On a disk-enabled Render service, mount the disk at `/var/data`, set `KRISHI_DATA_DIR=/var/data` in Environment, restore any existing database files into that directory, and deploy. The contact endpoint returns a temporary error until storage is configured, so a submission is only acknowledged when it can be saved to the configured store. Local development continues using SQLite on the local filesystem.
+
+### External PostgreSQL for feedback without a Render disk
+
+1. Create a Supabase project. In **SQL Editor**, run `backend/contact-postgres.sql`.
+2. Copy the project URL and create a server-side **secret** API key (`sb_secret_…`) in Supabase.
+3. On the backend host, set `KRISHI_CONTACT_SUPABASE_URL=https://<project-ref>.supabase.co` and `KRISHI_CONTACT_SUPABASE_SECRET` to that secret key. On Render these are service environment variables, and no persistent disk is needed for contact feedback. Leave `KRISHI_DATA_DIR` unset when using Render without a disk.
+4. Deploy, submit a fresh message, and check the Contact inbox at `/1563`.
+
+The Contact form and inbox both use PostgreSQL when these settings are present. Existing SQLite feedback stays in its original database and is not automatically migrated. Keep the secret out of Git and the browser.
