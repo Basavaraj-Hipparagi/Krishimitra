@@ -17,7 +17,7 @@
       window.krishiInstallPrompt = event;
     });
   </script>
-  <script src="pwa.js?v=5" defer></script>
+  <script src="pwa.js?v=6" defer></script>
   <title>Krishi Mitra | Agricultural Information Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link
@@ -33,14 +33,14 @@
 
   <div class="welcome-ticker" aria-label="Welcome banner" data-i18n-aria-label="ariaWelcome">
     <div class="ticker-track">
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
-      <span class="ticker-item"><span class="ticker-dot"></span><span data-i18n="welcomeBannerEnglish">Welcome to KrishiMitra</span></span>
+      <span class="ticker-item" lang="en"><span class="ticker-dot" aria-hidden="true"></span>Welcome to KrishiMitra</span>
+      <span class="ticker-item" lang="kn"><span class="ticker-dot" aria-hidden="true"></span>ಕೃಷಿಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ</span>
+      <span class="ticker-item" lang="hi"><span class="ticker-dot" aria-hidden="true"></span>कृषिमित्र में आपका स्वागत है</span>
+      <span class="ticker-item" lang="mr"><span class="ticker-dot" aria-hidden="true"></span>कृषिमित्रमध्ये आपले स्वागत आहे</span>
+      <span class="ticker-item" lang="en" aria-hidden="true"><span class="ticker-dot" aria-hidden="true"></span>Welcome to KrishiMitra</span>
+      <span class="ticker-item" lang="kn" aria-hidden="true"><span class="ticker-dot" aria-hidden="true"></span>ಕೃಷಿಮಿತ್ರಕ್ಕೆ ಸ್ವಾಗತ</span>
+      <span class="ticker-item" lang="hi" aria-hidden="true"><span class="ticker-dot" aria-hidden="true"></span>कृषिमित्र में आपका स्वागत है</span>
+      <span class="ticker-item" lang="mr" aria-hidden="true"><span class="ticker-dot" aria-hidden="true"></span>कृषिमित्रमध्ये आपले स्वागत आहे</span>
     </div>
   </div>
 
@@ -841,14 +841,15 @@
 
   <dialog id="pwaGuide" aria-labelledby="pwaGuideTitle">
     <h2 id="pwaGuideTitle" data-pwa-copy="2">Install KrishiMitra</h2>
-    <p data-pwa-copy="3">On iPhone or iPad, use Safari’s Share menu to add KrishiMitra to the Home Screen.</p>
-    <p data-pwa-copy="4">On Android, open Chrome’s menu and choose Install app.</p>
-    <p data-pwa-copy="5">On desktop, look for the browser’s install option.</p>
+    <p data-pwa-copy="3" data-install-platform="ios" hidden>On iPhone or iPad, use Safari’s Share menu to add KrishiMitra to the Home Screen.</p>
+    <p data-pwa-copy="4" data-install-platform="android" hidden>On Android, open Chrome’s menu and choose Install app.</p>
+    <p data-pwa-copy="5" data-install-platform="desktop" hidden>On desktop, look for the browser’s install option.</p>
     <p id="pwaSecureNote" data-pwa-copy="6" hidden>Installation needs HTTPS or localhost.</p>
     <p id="pwaLocalLink" hidden><a href="http://localhost:3001/">http://localhost:3001/</a></p>
     <form method="dialog">
       <button class="btn btn-primary" type="submit" data-pwa-copy="7">Close</button>
     </form>
+    <button class="btn btn-primary" id="pwaGuideUpdate" type="button" data-pwa-copy="10" hidden>Reload to update</button>
   </dialog>
   <div id="pwaUpdate" class="pwa-status" hidden>
     <span role="status" data-pwa-copy="9">A KrishiMitra update is ready.</span>

@@ -1,12 +1,12 @@
 "use strict";
 
 const CACHE_PREFIX = "krishimitra-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v21";
+const CACHE_NAME = CACHE_PREFIX + "v23";
 const HOME_PATHS = new Set(["/", "/index.html"]);
 const STATIC_PATHS = new Set([
   "/style.css", "/farmer-services.css", "/pwa.css",
   "/data-i18n.js", "/regional-locales.js", "/data-schemes.js", "/farmer-services.js", "/script.js", "/pwa.js",
-  "/manifest.json", "/assets/hero-farm.jpg",
+  "/manifest.json",
   "/icons/krishi-smart-192.png", "/icons/krishi-smart-512.png", "/icons/krishi-smart-maskable-512.png", "/icons/krishi-smart-apple-180.png"
 ]);
 
@@ -14,6 +14,7 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(["/", "/offline.html", ...STATIC_PATHS].map(path => new Request(path, { cache: "reload" })));
+    await cache.add(new Request("/assets/hero-farm.jpg", { cache: "reload" })).catch(() => {});
   })());
 });
 
@@ -58,7 +59,7 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request, HOME_PATHS.has(url.pathname) ? "/" : null, "/offline.html"));
-  } else if (STATIC_PATHS.has(url.pathname)) {
+  } else if (STATIC_PATHS.has(url.pathname) || url.pathname === "/assets/hero-farm.jpg") {
     event.respondWith(networkFirst(request, url.pathname));
   }
 });

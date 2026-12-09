@@ -13,6 +13,13 @@
   const offline = document.getElementById("pwaOffline");
   const update = document.getElementById("pwaUpdate");
   const apply = document.getElementById("pwaApplyUpdate");
+  const guideUpdate = document.getElementById("pwaGuideUpdate");
+  const platform = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios"
+    : /Android/i.test(navigator.userAgent) ? "android" : "desktop";
+  guide.querySelectorAll("[data-install-platform]").forEach(instruction => {
+    instruction.hidden = instruction.dataset.installPlatform !== platform;
+  });
   const standalone = matchMedia("(display-mode: standalone)");
   let installed = false;
   let applyingUpdate = false;
@@ -66,6 +73,10 @@
   window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     window.krishiInstallPrompt = event;
+    if (guide.open) {
+      if (typeof guide.close === "function") guide.close();
+      else guide.removeAttribute("open");
+    }
     refreshControls();
   });
   window.addEventListener("appinstalled", () => {
@@ -130,19 +141,22 @@
   navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(registration => {
     function showUpdate() {
       update.hidden = !(registration.waiting && navigator.serviceWorker.controller);
+      guideUpdate.hidden = update.hidden;
     }
     showUpdate();
     registration.addEventListener("updatefound", () => {
       registration.installing?.addEventListener("statechange", showUpdate);
     });
-    apply.addEventListener("click", () => {
+    function applyUpdate() {
       if (!registration.waiting) {
         location.reload();
         return;
       }
       applyingUpdate = true;
       registration.waiting.postMessage({ type: "SKIP_WAITING" });
-    });
+    }
+    apply.addEventListener("click", applyUpdate);
+    guideUpdate.addEventListener("click", applyUpdate);
     window.addEventListener("focus", () => { void registration.update().catch(() => {}); });
   }).catch(error => console.warn("KrishiMitra offline setup could not start.", error));
 })();

@@ -43,6 +43,23 @@ const BACKEND_DIR = __dirname;
 const FRONTEND_DIR = path.join(__dirname, "..", "frontend");
 const DATA_DIR = process.env.KRISHI_DATA_DIR ? path.resolve(process.env.KRISHI_DATA_DIR) : BACKEND_DIR;
 fs.mkdirSync(DATA_DIR, { recursive: true });
+// Render's default filesystem is ephemeral. Keep the inbox readable during setup
+// but never acknowledge a new submission there as durably saved.
+function hasContactStorage() {
+  if (process.env.RENDER !== "true") return true;
+  if (!process.env.KRISHI_DATA_DIR) return false;
+  try {
+    const folder = fs.realpathSync(DATA_DIR);
+    return fs.readFileSync("/proc/self/mountinfo", "utf8").split("\n").some(line => {
+      const mount = line.split(" ")[4]?.replace(/\\([0-7]{3})/g, (_, octal) => String.fromCharCode(parseInt(octal, 8)));
+      return mount && mount !== "/" && (folder === mount || folder.startsWith(mount + "/"));
+    });
+  } catch {
+    return false;
+  }
+}
+const contactStorageReady = hasContactStorage();
+if (!contactStorageReady) console.warn("[Contact] Set KRISHI_DATA_DIR to the persistent disk mount on Render.");
 const readFarmerServices = openFarmerServices(BACKEND_DIR, DATA_DIR);
 const contactDb = new DatabaseSync(path.join(DATA_DIR, ".contacts.sqlite"));
 contactDb.exec(`
@@ -404,7 +421,7 @@ function quotesForCommodity(commodity) {
   if (cached && Date.now() < cached.expiresAt) return cached.promise;
   if (requestedMandiQuotes.size >= 128) requestedMandiQuotes.delete(requestedMandiQuotes.keys().next().value);
   const entry = { expiresAt: Date.now() + MANDI_REFRESH_MS };
-  entry.promise = fetchPublicMandi("prices", { commodity }, null).catch(error => {
+  entry.promise = fetchPublicMandi("prices", { commodity }).catch(error => {
     if (requestedMandiQuotes.get(commodity) === entry) requestedMandiQuotes.delete(commodity);
     throw error;
   });
@@ -453,7 +470,7 @@ async function searchMandiQuotes(query, cropId, inDistrict) {
     if (local.length) return { quotes: local, scope: "local" };
     const karnataka = mandiSearchRows(records, row => row && marketKey(row.state) === "karnataka");
     if (karnataka.length) return { quotes: karnataka, scope: "karnataka" };
-    return { quotes: mandiSearchRows(records, row => row && marketKey(row.state) !== ""), scope: "other" };
+    return { quotes: [], scope: "karnataka" };
   };
   if (directRows.some(inDistrict)) return readQuotes(directRows);
   if (!names) {
@@ -672,6 +689,9 @@ const server = http.createServer(async (req, res) => {
   const pathname = reqUrl.pathname;
 
   if (pathname === "/api/contact" && req.method === "POST") {
+    if (!contactStorageReady) {
+      return sendJson(res, 503, { error: "Contact storage is temporarily unavailable." });
+    }
     let body;
     try {
       body = await readBody(req, 24000);

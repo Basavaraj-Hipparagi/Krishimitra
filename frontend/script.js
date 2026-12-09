@@ -1607,7 +1607,11 @@ function localMarketText(value, region = farmerSession?.region) {
     return districtDisplayName(region);
   }
   // Keep unrecognized place names and cultivar codes exactly as the provider reports them.
-  return String(value).replace(/[A-Za-z]+/g, word => Object.hasOwn(words, word.toLowerCase()) ? words[word.toLowerCase()] : word);
+  return String(value).replace(/\bBinny\s+Mill\b|[A-Za-z]+/gi, word => {
+    const key = word.toLowerCase().replace(/\s+/g, " ");
+    if (Object.hasOwn(words, key)) return words[key];
+    return window.KRISHI_DISTRICT_BY_NAME?.[currentLang]?.[normalizeDistrict(word)] || word;
+  });
 }
 
 function mandiDisplayFormats() {
@@ -1644,7 +1648,7 @@ function renderMandiSearch() {
     board.replaceChildren();
     return;
   }
-  const { key, quotes, cropId, cropName, showReference, sourceUrl } = mandiSearchState;
+  const { key, quotes, cropId, cropName, sourceUrl } = mandiSearchState;
   const displayCrop = cropId ? catalogCrops().find(crop => crop.id === cropId)?.cropName || cropName : cropName;
   status.textContent = t(key);
   const { price, marketDate } = mandiDisplayFormats();
@@ -1669,14 +1673,7 @@ function renderMandiSearch() {
     }
     return;
   }
-  const reference = showReference && mandiReference(cropId, new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }));
-  board.innerHTML = reference ? `<article class="mandi-rate-card">
-    <h4>${escapeHtml(displayCrop || cropId)}</h4>
-    <div class="mandi-rate-price-box mandi-frp-reference">
-      <div class="mandi-rate-sub">${mandiReferenceDetails(reference, price, marketDate)}</div>
-      <strong>₹${price(reference.amount)}${reference.high ? "–₹" + price(reference.high) : ""} ${unit}</strong>
-    </div>
-  </article>` : "";
+  board.replaceChildren();
 }
 
 function resetMandiSearch() {
@@ -1713,17 +1710,17 @@ async function searchMandiPrices(query) {
     const result = await response.json();
     if (request.signal.aborted || farmerSession?.region?.id !== districtId) return;
     if (result.districtId !== districtId || !Array.isArray(result.quotes)) throw new Error("Unexpected district");
+    const quotes = result.quotes.filter(quote => String(quote?.state).trim().toLowerCase() === "karnataka");
     const quoteStatus = result.source === "reference" ? "mandiSearchReference"
       : result.scope === "karnataka" ? "mandiSearchKarnataka"
-      : result.scope === "other" ? "mandiSearchOther"
       : result.source === "saved" ? "mandiSearchSaved" : "mandiSearchFound";
     mandiSearchState = {
-      key: result.quotes.length ? quoteStatus : "mandiSearchEmpty",
-      quotes: result.quotes, cropId, cropName, showReference: !result.quotes.length, sourceUrl: result.sourceUrl
+      key: quotes.length ? quoteStatus : "mandiSearchEmpty",
+      quotes, cropId, cropName, sourceUrl: result.sourceUrl
     };
   } catch {
     if (request.signal.aborted) return;
-    mandiSearchState = { key: "mandiSearchError", cropId, cropName, showReference: true };
+    mandiSearchState = { key: "mandiSearchError" };
   }
   renderMandiSearch();
 }
