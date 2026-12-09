@@ -1614,6 +1614,18 @@ function localMarketText(value, region = farmerSession?.region) {
   });
 }
 
+function localMandiMarket(value) {
+  if (!value || currentLang === "en") return value || "";
+  const words = window.KRISHI_MANDI_MARKETS?.[currentLang];
+  const name = value.replace(/\bAPMC\b/gi, "").trim();
+  const key = name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const knownTerms = window.KRISHI_MANDI_TERMS?.[currentLang];
+  const localizedName = knownTerms && Object.hasOwn(knownTerms, key) ? knownTerms[key]
+    : words && Object.hasOwn(words, key) ? words[key] : localMarketText(name);
+  if (!/\bAPMC\b/i.test(value)) return localizedName;
+  return [localizedName, localMarketText("APMC")].filter(Boolean).join(" ");
+}
+
 function mandiDisplayFormats() {
   const locale = displayLocale();
   const number = new Intl.NumberFormat(locale);
@@ -1659,7 +1671,7 @@ function renderMandiSearch() {
       <div class="mandi-rate-price-box"><div class="mandi-rate-price">
         <span class="mandi-currency">₹</span><span class="mandi-num">${price(quote.modal)}</span><span class="mandi-unit">${unit}</span>
       </div></div>
-      <div class="mandi-rate-meta"><strong>${escapeHtml([quote.market, quote.district, quote.state].filter(Boolean).map(value => localMarketText(value)).join(" · "))}</strong>
+      <div class="mandi-rate-meta"><strong>${escapeHtml([localMandiMarket(quote.market), localMarketText(quote.district), localMarketText(quote.state)].filter(Boolean).join(" · "))}</strong>
       <small>${escapeHtml(localMarketText(quote.variety))}</small>
       ${quote.arrivalDate ? `<time datetime="${escapeHtml(quote.arrivalDate)}">${escapeHtml(marketDate(quote.arrivalDate))}</time>` : ""}</div>
     </article>`).join("");
@@ -1795,7 +1807,7 @@ function renderMandiSection() {
             ${range}
           </div>
           <div class="mandi-rate-meta">
-            <div><strong>${escapeHtml(localMarketText(quote.market, region))}</strong></div>
+            <div><strong>${escapeHtml(localMandiMarket(quote.market))}</strong></div>
             <time datetime="${escapeHtml(quote.arrivalDate)}">${escapeHtml(marketDate(quote.arrivalDate))}</time>
           </div>` : reference ? `
           <div class="mandi-rate-price-box mandi-frp-reference">
@@ -1810,7 +1822,7 @@ function renderMandiSection() {
   table.innerHTML = items.map(({ crop, quote, reference }) => `
     <tr>
       <td><strong>${escapeHtml(window.KRISHI_REGIONAL_NAMES?.[crop.id]?.[currentLang] || crop.cropName)}</strong></td>
-      <td>${escapeHtml(localMarketText(quote?.market, region) || "—")}</td>
+      <td>${escapeHtml(localMandiMarket(quote?.market) || "—")}</td>
       <td>${escapeHtml(localMarketText(quote?.variety, region) || "—")}</td>
       <td>${quote ? `<span class="mandi-table-price">₹${price(quote.modal)}</span> ${unit}` : reference
         ? `<span class="mandi-table-price">₹${referencePrice(reference)}</span> ${unit}<br><small>${mandiReferenceDetails(reference, price, marketDate)}<br>${missingLabel}</small>`
