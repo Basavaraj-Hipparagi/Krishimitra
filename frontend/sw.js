@@ -1,7 +1,7 @@
 "use strict";
 
 const CACHE_PREFIX = "krishimitra-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v23";
+const CACHE_NAME = CACHE_PREFIX + "v24";
 const HOME_PATHS = new Set(["/", "/index.html"]);
 const STATIC_PATHS = new Set([
   "/style.css", "/farmer-services.css", "/pwa.css",

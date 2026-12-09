@@ -772,28 +772,25 @@
   <div class="modal-backdrop" id="loginModal">
     <div class="modal glass">
       <button class="modal-close" id="loginClose" aria-label="Close modal" data-i18n-aria-label="ariaClose">×</button>
-      <span class="eyebrow" data-i18n="modalEyebrow">WHATSAPP OTP VERIFICATION</span>
       <h2 data-i18n="modalTitle">Farmer login</h2>
-      <p class="small" id="loginGateReason" data-i18n="modalSub">Enter your mobile number to receive a 4-digit OTP on
-        WhatsApp and unlock crop guides, insurance details, mandi rates, and your farm location.</p>
+      <p class="small" id="loginGateReason" data-i18n="modalSub">Enter your mobile number.</p>
 
       <form id="otpRequestForm">
         <label>
-          <span data-i18n="labelPhone">Farmer Phone Number (WhatsApp)</span>
+          <span data-i18n="labelPhone">Mobile number</span>
           <div class="phone-input-group">
             <span class="phone-prefix">+91</span>
             <input id="farmerPhone" type="tel" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" required
               placeholder="10-digit mobile number" data-i18n-placeholder="placeholderPhone">
           </div>
         </label>
-        <button type="submit" class="btn btn-primary" id="sendOtpBtn" data-i18n="sendOtpBtn">Send OTP on
-          WhatsApp</button>
+        <button type="submit" class="btn btn-primary" id="sendOtpBtn" data-i18n="sendOtpBtn">Send OTP</button>
       </form>
 
       <form id="otpVerifyForm" class="is-hidden">
         <div class="otp-sent-banner" id="otpSentBanner"></div>
         <div class="otp-label-block">
-          <span class="otp-label-text" data-i18n="labelOtp">Enter 4-Digit WhatsApp OTP</span>
+          <span class="otp-label-text" data-i18n="labelOtp">Enter your 4-digit OTP</span>
           <div class="otp-square-group" id="otpSquareGroup" role="group" aria-label="4-digit OTP input boxes" data-i18n-aria-label="ariaOtp">
             <input type="text" class="otp-digit-box" inputmode="numeric" maxlength="1" autocomplete="one-time-code"
               aria-label="OTP digit 1" data-i18n-aria-label="ariaOtp1">
@@ -813,8 +810,6 @@
       </form>
 
       <p id="loginError" class="error"></p>
-      <p class="small" data-i18n="modalWhatsAppNote">Uses Meta WhatsApp Business Cloud API via <code>server.js</code>
-        (with instant Demo OTP mode when API keys are not set).</p>
     </div>
   </div>
 

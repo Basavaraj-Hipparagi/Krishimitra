@@ -515,29 +515,29 @@ async function requestWhatsAppOtp(phone10) {
     }
     activeOtpPhone = phone10;
     fallbackDemoOtp = null;
-    showOtpVerifyStep(`+91 ${phone10}`, data.mode === "whatsapp-cloud-api" ? null : data.demoOtp);
+    showOtpVerifyStep(data.mode === "whatsapp-cloud-api" ? null : data.demoOtp);
   } catch (err) {
     // Fallback when index.html is opened via file:// without server.js running
     if (location.protocol === "file:" || err instanceof TypeError) {
       activeOtpPhone = phone10;
       fallbackDemoOtp = String(Math.floor(1000 + Math.random() * 9000));
-      showOtpVerifyStep(`+91 ${phone10}`, fallbackDemoOtp);
+      showOtpVerifyStep(fallbackDemoOtp);
     } else {
-      errEl.textContent = currentLang === "en" ? err.message || t("otpDeliveryError") : t("otpDeliveryError");
+      errEl.textContent = t("otpDeliveryError");
     }
   } finally {
     sendBtn.disabled = false;
   }
 }
 
-function showOtpVerifyStep(formattedPhone, demoOtp) {
+function showOtpVerifyStep(demoOtp) {
   document.getElementById("otpRequestForm").classList.add("is-hidden");
   document.getElementById("otpVerifyForm").classList.remove("is-hidden");
   const banner = document.getElementById("otpSentBanner");
   if (demoOtp) {
-    banner.innerHTML = t("otpSentDemo").replace("{phone}", escapeHtml(formattedPhone)).replace("{otp}", escapeHtml(demoOtp));
+    banner.innerHTML = t("otpSentDemo").replace("{otp}", escapeHtml(demoOtp));
   } else {
-    banner.textContent = t("otpSentLive").replace("{phone}", formattedPhone);
+    banner.textContent = t("otpSentLive");
   }
   clearOtpSquares(true);
 }
